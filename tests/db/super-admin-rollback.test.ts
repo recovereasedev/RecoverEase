@@ -22,6 +22,8 @@ import { assuredSuperAdmin, createSignIn, type Claims } from './helpers/super-ad
  * the comparison includes the enum, so it shows that is all that remains.
  */
 
+const ROLLBACK_72 = 'supabase/rollbacks/20260902100072_enterprise_inquiries.down.sql'
+const ROLLBACK_71 = 'supabase/rollbacks/20260902100071_subscription_plan_limits.down.sql'
 const ROLLBACK_70 = 'supabase/rollbacks/20260902100070_demo_payment_simulator.down.sql'
 const ROLLBACK_69 = 'supabase/rollbacks/20260902100069_subscription_payment_livemode.down.sql'
 const ROLLBACK_68 = 'supabase/rollbacks/20260902100068_clinic_subscriptions.down.sql'
@@ -110,6 +112,8 @@ describe('rolling back migrations 68, 67, 66, 65, 64, 63, 62, 61, 53, 48, 46, 45
   it('returns the schema to exactly what 32 left, and keeps every row', async () => {
     const before = await rows(used)
 
+    await used.db.exec(await script(ROLLBACK_72))
+    await used.db.exec(await script(ROLLBACK_71))
     await used.db.exec(await script(ROLLBACK_70))
     await used.db.exec(await script(ROLLBACK_69))
     await used.db.exec(await script(ROLLBACK_68))

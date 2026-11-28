@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
@@ -32,6 +32,21 @@ vi.mock('@/features/platform/api', async (importOriginal) => ({
   ...api,
 }))
 
+// Migration 71: the clinic directory, details and plan changes. The real
+// parsers and labels are kept; only the calls are replaced.
+const subs = vi.hoisted(() => ({
+  fetchClinicDirectory: vi.fn(),
+  fetchClinicDetail: vi.fn(),
+  createClinicWithPlan: vi.fn(),
+  assignClinicPlan: vi.fn(),
+  fetchEnterpriseUnreadCount: vi.fn(async () => 0),
+}))
+
+vi.mock('@/features/platform/subscriptions-api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/platform/subscriptions-api')>()),
+  ...subs,
+}))
+
 vi.mock('@/features/auth/auth-context', () => ({
   useCurrentUser: () => ({
     userId: 'super-user',
@@ -45,6 +60,12 @@ const { PlatformOverviewPage } = await import(
 )
 const { PlatformClinicsPage } = await import(
   '@/features/platform/pages/platform-clinics-page'
+)
+const { PlatformClinicDetailPage } = await import(
+  '@/features/platform/pages/platform-clinic-detail-page'
+)
+const { parseClinicDirectory, parseClinicDetail, PlanChangeError } = await import(
+  '@/features/platform/subscriptions-api'
 )
 const { PlatformAnnouncementsPage } = await import(
   '@/features/platform/pages/platform-announcements-page'
@@ -73,6 +94,89 @@ const HARBOR = {
   clinic_admin_count: 1,
 }
 
+const USAGE_OVER = {
+  plan_code: 'basic',
+  plan_name: 'Basic',
+  limits: { clinic_admins: 2, active_doctors: 1, active_patients: 10 },
+  usage: { clinic_admins: 1, active_doctors: 3, active_patients: 8 },
+  can_add: { clinic_admin: true, doctor: false, patient: true },
+  over_limit: true,
+}
+
+const COMPLIMENTARY = {
+  subscription_id: 'sub-1',
+  plan_code: 'basic',
+  plan_name: 'Basic',
+  status: 'active',
+  source: 'complimentary',
+  complimentary: true,
+  billing_interval: 'month',
+  price_centavos: 99900,
+  period_start: '2026-11-11T00:00:00Z',
+  period_end: '2026-12-11T00:00:00Z',
+  renewal_date: null,
+  remaining_days: 12,
+  created_at: '2026-11-11T00:00:00Z',
+}
+
+const DIRECTORY = {
+  summary: {
+    total_clinics: 2,
+    active_clinics: 2,
+    active_paid_subscribers: 0,
+    complimentary: 1,
+    over_limit: 1,
+    by_plan: [
+      { code: 'free', name: 'Free', price_centavos: 0, billing_interval: 'forever', subscribers: 1 },
+      { code: 'basic', name: 'Basic', price_centavos: 99900, billing_interval: 'month', subscribers: 1 },
+      { code: 'premium', name: 'Premium', price_centavos: 249900, billing_interval: 'month', subscribers: 0 },
+      { code: 'enterprise', name: 'Enterprise', price_centavos: null, billing_interval: 'custom', subscribers: 0 },
+    ],
+    revenue: { currency: 'PHP', lifetime_centavos: 0, this_month_centavos: 0 },
+  },
+  clinics: [
+    { ...HARBOR, subscription: COMPLIMENTARY, plan_usage: USAGE_OVER },
+    {
+      ...HARBOR,
+      clinic_id: 'clinic-2',
+      clinic_name: 'Bay Clinic',
+      subscription: { ...COMPLIMENTARY, subscription_id: 'sub-2', plan_code: 'free', plan_name: 'Free', source: 'free', complimentary: false, period_end: null, remaining_days: null },
+      plan_usage: { ...USAGE_OVER, plan_code: 'free', plan_name: 'Free', over_limit: false, usage: { clinic_admins: 1, active_doctors: 1, active_patients: 2 } },
+    },
+  ],
+}
+
+const DETAIL = {
+  clinic: HARBOR,
+  clinic_admins: [
+    { admin_id: 'admin-1', first_name: 'Ana', last_name: 'Reyes', email: 'ana@harbor.test', created_at: '2026-10-01T00:00:00Z' },
+  ],
+  subscription: COMPLIMENTARY,
+  plan_usage: USAGE_OVER,
+  history: [COMPLIMENTARY],
+  payments: [
+    { payment_id: 'p-1', plan_name: 'Basic', amount_centavos: 99900, status: 'paid', provider: 'paymongo', livemode: false, created_at: '2026-11-01T00:00:00Z', paid_at: '2026-11-01T00:00:00Z' },
+    { payment_id: 'p-2', plan_name: 'Basic', amount_centavos: 99900, status: 'paid', provider: 'demo_simulator', livemode: false, created_at: '2026-11-02T00:00:00Z', paid_at: '2026-11-02T00:00:00Z' },
+  ],
+}
+
+const parseDetail = (raw: unknown) => parseClinicDetail(raw)
+
+function renderDetail() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  })
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={['/platform/clinics/clinic-1']}>
+        <Routes>
+          <Route path="/platform/clinics/:clinicId" element={<PlatformClinicDetailPage />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+}
+
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true
@@ -85,6 +189,9 @@ beforeAll(() => {
 beforeEach(() => {
   vi.resetAllMocks()
   api.fetchClinics.mockResolvedValue([HARBOR])
+  subs.fetchClinicDirectory.mockResolvedValue(parseClinicDirectory(DIRECTORY))
+  subs.fetchClinicDetail.mockResolvedValue(parseDetail(DETAIL))
+  subs.fetchEnterpriseUnreadCount.mockResolvedValue(0)
   api.fetchPlatformAnnouncements.mockResolvedValue([])
   api.fetchPlatformAudit.mockResolvedValue([])
 })
@@ -157,12 +264,34 @@ describe('the platform overview', () => {
 })
 
 describe('clinics', () => {
-  it("lists each clinic's status, zone and Clinic Admins", async () => {
+  it('shows the subscription figures, and each clinic with its plan, source and usage', async () => {
     renderPage(<PlatformClinicsPage />)
 
-    expect(await screen.findByRole('heading', { name: 'Harbor Clinic' })).toBeInTheDocument()
-    expect(screen.getByText(/Asia\/Manila · 1 Clinic Admin/)).toBeInTheDocument()
-    expect(screen.getByText('Active')).toBeInTheDocument()
+    const harbor = await screen.findByRole('link', { name: /Harbor Clinic/ })
+    expect(harbor).toHaveAttribute('href', '/platform/clinics/clinic-1')
+    expect(within(harbor).getByText('Over limit')).toBeInTheDocument()
+    expect(within(harbor).getByText(/Complimentary, assigned by Super Admin/)).toBeInTheDocument()
+    expect(within(harbor).getByText(/3 of 1 active doctor/)).toBeInTheDocument()
+    expect(screen.getByText('Verified live revenue')).toBeInTheDocument()
+    expect(screen.getByText('Active paid subscribers')).toBeInTheDocument()
+    expect(screen.getByText('Showing 2 of 2 clinics.')).toBeInTheDocument()
+  })
+
+  it('filters by name, plan and subscription status', async () => {
+    const user = userEvent.setup()
+    renderPage(<PlatformClinicsPage />)
+    await screen.findByRole('link', { name: /Harbor Clinic/ })
+
+    await user.selectOptions(screen.getByLabelText('Plan'), 'free')
+    expect(screen.queryByRole('link', { name: /Harbor Clinic/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Bay Clinic/ })).toBeInTheDocument()
+
+    await user.selectOptions(screen.getByLabelText('Plan'), 'all')
+    await user.selectOptions(screen.getByLabelText('Subscription status'), 'over_limit')
+    expect(screen.getByText('Showing 1 of 2 clinics.')).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Search clinics'), 'zzz')
+    expect(screen.getByText('No clinic matches these filters.')).toBeInTheDocument()
   })
 
   it('refuses a time zone that is not one before anything is sent', async () => {
@@ -177,34 +306,65 @@ describe('clinics', () => {
 
     expect(within(dialog).getByLabelText(/Time zone/)).toHaveAttribute('aria-invalid', 'true')
     expect(within(dialog).getByLabelText(/Time zone/)).toHaveFocus()
-    expect(api.createClinic).not.toHaveBeenCalled()
+    expect(subs.createClinicWithPlan).not.toHaveBeenCalled()
   })
 
-  it('creates a clinic with the canonical zone name', async () => {
-    api.createClinic.mockResolvedValue({ ...HARBOR, clinic_id: 'clinic-2', clinic_name: 'Bay Clinic' })
+  it('creates a clinic with the canonical zone name, on Free unless another plan is chosen', async () => {
+    subs.createClinicWithPlan.mockResolvedValue('clinic-3')
     const user = userEvent.setup()
     renderPage(<PlatformClinicsPage />)
 
     await user.click(await screen.findByRole('button', { name: 'New clinic' }))
     const dialog = openDialog()
-    await user.type(within(dialog).getByLabelText(/Clinic name/), '  Bay Clinic ')
+    expect(within(dialog).getByLabelText(/Subscription plan/)).toHaveValue('free')
+    await user.type(within(dialog).getByLabelText(/Clinic name/), '  Cove Clinic ')
     await user.type(within(dialog).getByLabelText(/Time zone/), 'asia/singapore')
     await user.click(within(dialog).getByRole('button', { name: 'Create clinic' }))
 
     await waitFor(() =>
-      expect(api.createClinic).toHaveBeenCalledWith({
-        name: 'Bay Clinic',
+      expect(subs.createClinicWithPlan).toHaveBeenCalledWith({
+        name: 'Cove Clinic',
         timezone: 'Asia/Singapore',
+        planCode: 'free',
       }),
     )
   })
 
-  it('shows why a second clinic cannot be created while the single-clinic gate stands', async () => {
-    api.createClinic.mockRejectedValue(
-      new Error(
-        'RecoverEase is set up for one clinic for now, so another clinic cannot be added yet.',
-      ),
+  it('asks Enterprise for its price and every limit before anything is sent, then sends them', async () => {
+    subs.createClinicWithPlan.mockResolvedValue('clinic-3')
+    const user = userEvent.setup()
+    renderPage(<PlatformClinicsPage />)
+
+    await user.click(await screen.findByRole('button', { name: 'New clinic' }))
+    const dialog = openDialog()
+    await user.type(within(dialog).getByLabelText(/Clinic name/), 'Cove Clinic')
+    await user.type(within(dialog).getByLabelText(/Time zone/), 'Asia/Manila')
+    await user.selectOptions(within(dialog).getByLabelText(/Subscription plan/), 'enterprise')
+    await user.click(within(dialog).getByRole('button', { name: 'Create clinic' }))
+    expect(within(dialog).getByText(/Enter the agreed monthly price/)).toBeInTheDocument()
+    expect(subs.createClinicWithPlan).not.toHaveBeenCalled()
+
+    await user.type(within(dialog).getByLabelText(/Agreed monthly price/), '15,000')
+    await user.type(within(dialog).getByLabelText(/^Clinic Admins/), '3')
+    await user.type(within(dialog).getByLabelText(/^Active doctors/), '20')
+    await user.type(within(dialog).getByLabelText(/^Active patients/), '400')
+    await user.click(within(dialog).getByRole('button', { name: 'Create clinic' }))
+
+    await waitFor(() =>
+      expect(subs.createClinicWithPlan).toHaveBeenCalledWith({
+        name: 'Cove Clinic',
+        timezone: 'Asia/Manila',
+        planCode: 'enterprise',
+        agreedPriceCentavos: 1500000,
+        maxClinicAdmins: 3,
+        maxActiveDoctors: 20,
+        maxActivePatients: 400,
+      }),
     )
+  })
+
+  it('shows the database’s refusal in the dialog', async () => {
+    subs.createClinicWithPlan.mockRejectedValue(new Error('A clinic with that name already exists'))
     const user = userEvent.setup()
     renderPage(<PlatformClinicsPage />)
 
@@ -214,43 +374,85 @@ describe('clinics', () => {
     await user.type(within(dialog).getByLabelText(/Time zone/), 'Asia/Manila')
     await user.click(within(dialog).getByRole('button', { name: 'Create clinic' }))
 
-    expect(
-      await within(dialog).findByText(/set up for one clinic for now/),
-    ).toBeInTheDocument()
+    expect(await within(dialog).findByText(/already exists/)).toBeInTheDocument()
+  })
+})
+
+describe('a clinic’s details', () => {
+  it('shows the subscription, its source and dates, usage against limits, admins and payments', async () => {
+    renderDetail()
+
+    expect(await screen.findByRole('heading', { name: 'Harbor Clinic', level: 1 })).toBeInTheDocument()
+    expect(screen.getAllByText('Complimentary, assigned by Super Admin').length).toBeGreaterThan(0)
+    expect(screen.getByText('None: returns to Free unless the clinic pays')).toBeInTheDocument()
+    expect(screen.getByText('12 days')).toBeInTheDocument()
+    expect(screen.getByText('3 of 1 active doctor')).toBeInTheDocument()
+    expect(screen.getByText('ana@harbor.test')).toBeInTheDocument()
+    expect(screen.getByText('Test mode')).toBeInTheDocument()
+    expect(screen.getByText('Simulated')).toBeInTheDocument()
   })
 
   it('asks before deactivating, and says nothing is deleted', async () => {
     api.setClinicStatus.mockResolvedValue({ ...HARBOR, clinic_status: 'inactive' })
     const user = userEvent.setup()
-    renderPage(<PlatformClinicsPage />)
+    renderDetail()
 
-    await user.click(await screen.findByRole('button', { name: 'Deactivate Harbor Clinic' }))
+    await user.click(await screen.findByRole('button', { name: 'Deactivate' }))
     const dialog = openDialog()
     expect(within(dialog).getByText(/doctors, patients and records stay exactly as they are/)).toBeInTheDocument()
     expect(api.setClinicStatus).not.toHaveBeenCalled()
 
     await user.click(within(dialog).getByRole('button', { name: 'Deactivate' }))
-    await waitFor(() =>
-      expect(api.setClinicStatus).toHaveBeenCalledWith('clinic-1', 'inactive'),
-    )
+    await waitFor(() => expect(api.setClinicStatus).toHaveBeenCalledWith('clinic-1', 'inactive'))
   })
 
   it('offers no new Clinic Admin for an inactive clinic', async () => {
-    api.fetchClinics.mockResolvedValue([{ ...HARBOR, clinic_status: 'inactive' }])
-    renderPage(<PlatformClinicsPage />)
+    subs.fetchClinicDetail.mockResolvedValue(
+      parseDetail({ ...DETAIL, clinic: { ...DETAIL.clinic, clinic_status: 'inactive' } }),
+    )
+    renderDetail()
 
-    expect(await screen.findByRole('button', { name: 'Reactivate Harbor Clinic' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Reactivate' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Add Clinic Admin/ })).not.toBeInTheDocument()
+  })
+
+  it('disables Add Clinic Admin at the plan’s limit and says why', async () => {
+    subs.fetchClinicDetail.mockResolvedValue(
+      parseDetail({
+        ...DETAIL,
+        plan_usage: { ...DETAIL.plan_usage, can_add: { ...DETAIL.plan_usage.can_add, clinic_admin: false } },
+      }),
+    )
+    renderDetail()
+
+    expect(await screen.findByRole('button', { name: /Add Clinic Admin/ })).toBeDisabled()
+    expect(screen.getByText('Clinic Admin limit reached')).toBeInTheDocument()
+  })
+
+  it('asks before a plan change ends a running paid subscription', async () => {
+    subs.assignClinicPlan
+      .mockRejectedValueOnce(new PlanChangeError('This clinic has a paid Basic subscription running.', true))
+      .mockResolvedValueOnce('sub-new')
+    const user = userEvent.setup()
+    renderDetail()
+
+    await user.click(await screen.findByRole('button', { name: 'Change plan' }))
+    const dialog = openDialog()
+    await user.selectOptions(within(dialog).getByLabelText(/Subscription plan/), 'free')
+    await user.click(within(dialog).getByRole('button', { name: 'Save plan' }))
+    expect(await within(dialog).findByText(/paid Basic subscription running/)).toBeInTheDocument()
+    expect(subs.assignClinicPlan).toHaveBeenLastCalledWith('clinic-1', { planCode: 'free' }, false)
+
+    await user.click(within(dialog).getByRole('button', { name: 'End the paid plan and switch' }))
+    await waitFor(() => expect(subs.assignClinicPlan).toHaveBeenLastCalledWith('clinic-1', { planCode: 'free' }, true))
   })
 })
 
 describe('adding a Clinic Admin', () => {
   async function fillAndSubmit() {
     const user = userEvent.setup()
-    renderPage(<PlatformClinicsPage />)
-    await user.click(
-      await screen.findByRole('button', { name: 'Add Clinic Admin to Harbor Clinic' }),
-    )
+    renderDetail()
+    await user.click(await screen.findByRole('button', { name: 'Add Clinic Admin' }))
     const dialog = openDialog()
     await user.type(within(dialog).getByLabelText(/First name/), 'Ana')
     await user.type(within(dialog).getByLabelText(/Last name/), 'Cruz')
@@ -301,10 +503,8 @@ describe('adding a Clinic Admin', () => {
 
   it('says what is missing, beside its field, before anything is sent', async () => {
     const user = userEvent.setup()
-    renderPage(<PlatformClinicsPage />)
-    await user.click(
-      await screen.findByRole('button', { name: 'Add Clinic Admin to Harbor Clinic' }),
-    )
+    renderDetail()
+    await user.click(await screen.findByRole('button', { name: 'Add Clinic Admin' }))
     const dialog = openDialog()
     await user.type(within(dialog).getByLabelText(/Email/), 'not-an-address')
     await user.click(within(dialog).getByRole('button', { name: 'Add Clinic Admin' }))

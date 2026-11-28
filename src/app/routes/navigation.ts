@@ -6,6 +6,7 @@ import {
   CalendarRange,
   ClipboardList,
   FileBarChart,
+  Inbox,
   LayoutDashboard,
   Megaphone,
   MessageCircle,
@@ -186,7 +187,13 @@ const PLATFORM_NAV: NavSection[] = [
   {
     items: [
       { label: 'Overview', to: '/platform', icon: LayoutDashboard },
-      { label: 'Clinics', to: '/platform/clinics', icon: Building2 },
+      { label: 'Clinics', to: '/platform/clinics', icon: Building2, matchPrefix: true },
+      {
+        label: 'Enterprise requests',
+        shortLabel: 'Requests',
+        to: '/platform/enterprise',
+        icon: Inbox,
+      },
       {
         label: 'Announcements',
         shortLabel: 'Notices',

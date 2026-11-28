@@ -130,6 +130,8 @@ export function RegisterAccountDialog({
         queryKey:
           mode === 'patient' ? queryKeys.patients.all : queryKeys.doctors.all,
       })
+      // One more active account against the clinic's plan (migration 71).
+      void queryClient.invalidateQueries({ queryKey: queryKeys.planUsage() })
 
       // The dialog switches to the confirmation rather than closing: the
       // temporary password is shown once and there is no way to retrieve it

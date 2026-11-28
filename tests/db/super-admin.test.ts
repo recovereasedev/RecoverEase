@@ -375,8 +375,10 @@ describe('every Super Admin operation needs a live session verified with the cal
     )
     // 12 from migration 33, migration 38's two for the guidance assistant's
     // platform switch, migration 46's platform overview, migration 68's
-    // subscription and revenue totals and migration 70's checkout activity.
-    expect(definers).toHaveLength(17)
+    // subscription and revenue totals, migration 70's checkout activity, migration
+    // 71's four (plan assignment, clinic-with-plan, directory, detail) and
+    // migration 72's six for Enterprise requests.
+    expect(definers).toHaveLength(27)
     for (const row of definers) {
       expect(row, row.fn).toMatchObject({ definer: true, path: 'search_path=""', anon: false })
     }
@@ -568,6 +570,16 @@ describe('Clinic Admins, provisioned by a Super Admin', () => {
     await seedFixture(database)
     harborview = await one<string>(database, 'select clinic_id from public.clinic')
     superAdmin = await assuredSuperAdmin(database)
+    // Room for more Clinic Admins: on Free (migration 71) the fixture's one
+    // admin is already the limit. These tests are about provisioning, not
+    // plans; tests/db/subscription-plan-limits.test.ts covers the limit.
+    await database.asService(
+      `update public.clinic_subscription
+          set plan_code = 'premium', subscription_billing_interval = 'month',
+              subscription_period_end = now() + interval '1 month'
+        where clinic_id = $1 and subscription_status = 'active'`,
+      [harborview],
+    )
   })
 
   afterAll(async () => {

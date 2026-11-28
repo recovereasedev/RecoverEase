@@ -192,6 +192,16 @@ export const PlatformClinicsPage = lazy(() =>
     default: m.PlatformClinicsPage,
   })),
 )
+export const PlatformClinicDetailPage = lazy(() =>
+  import('@/features/platform/pages/platform-clinic-detail-page').then((m) => ({
+    default: m.PlatformClinicDetailPage,
+  })),
+)
+export const PlatformEnterprisePage = lazy(() =>
+  import('@/features/platform/pages/platform-enterprise-page').then((m) => ({
+    default: m.PlatformEnterprisePage,
+  })),
+)
 export const PlatformAnnouncementsPage = lazy(() =>
   import('@/features/platform/pages/platform-announcements-page').then((m) => ({
     default: m.PlatformAnnouncementsPage,

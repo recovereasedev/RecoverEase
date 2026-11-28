@@ -24,6 +24,8 @@ import { assuredSuperAdmin, createSignIn } from './helpers/super-admin'
  */
 
 const MIGRATION_48 = 'supabase/migrations/20260902100048_medication_dose_identity.sql'
+const ROLLBACK_72 = 'supabase/rollbacks/20260902100072_enterprise_inquiries.down.sql'
+const ROLLBACK_71 = 'supabase/rollbacks/20260902100071_subscription_plan_limits.down.sql'
 const ROLLBACK_70 = 'supabase/rollbacks/20260902100070_demo_payment_simulator.down.sql'
 const ROLLBACK_69 = 'supabase/rollbacks/20260902100069_subscription_payment_livemode.down.sql'
 const ROLLBACK_68 = 'supabase/rollbacks/20260902100068_clinic_subscriptions.down.sql'
@@ -1132,7 +1134,9 @@ describe('rolling back migration 48', () => {
 
   it('returns the schema to exactly what 47 left, keeping every dose, then refuses a second time', async () => {
     const doseRows = await doseFingerprint(database)
-    // Migrations 70-61 and 53 came after 48; they go first, newest first.
+    // Migrations 72-61 and 53 came after 48; they go first, newest first.
+    await database.db.exec(await script(ROLLBACK_72))
+    await database.db.exec(await script(ROLLBACK_71))
     await database.db.exec(await script(ROLLBACK_70))
     await database.db.exec(await script(ROLLBACK_69))
     await database.db.exec(await script(ROLLBACK_68))

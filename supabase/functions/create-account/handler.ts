@@ -58,6 +58,15 @@ export type CreateAccountRequest =
 export type AccountStore = {
   /** The clinic an administrator runs, or null. Throws if it cannot be read. */
   clinicOfAdmin(userId: string): Promise<string | null>
+  /**
+   * Refuses (AuthError 409) when the clinic has no room for one more doctor or
+   * patient under its plan (migration 71). Asked before any login exists; the
+   * database's trigger is the backstop at the insert itself.
+   */
+  checkPlanCapacity(
+    kind: 'doctor' | 'patient',
+    target: { clinicId: string } | { docId: string },
+  ): Promise<void>
   /** The caller's own clinician profile, or null. */
   doctorOf(userId: string): Promise<{ docId: string; isActive: boolean } | null>
   /** Creates the sign-in. Throws an AuthError (409 for a taken email). */
@@ -110,7 +119,7 @@ export type AccountStore = {
 }
 
 /** A database refusal, as PostgREST reports it. */
-export type DatabaseError = { code?: string; message?: string }
+export type DatabaseError = { code?: string; message?: string; hint?: string | null }
 
 /**
  * The status for each refusal the Super Admin functions raise. Their
@@ -127,6 +136,10 @@ const REFUSALS: Record<string, number> = {
 }
 
 export function refusalFromDatabase(error: DatabaseError): AuthError {
+  // The clinic's plan has no room for another Clinic Admin (migration 71).
+  if (error.hint?.startsWith('plan_limit_reached') && error.message) {
+    return new AuthError(error.message, 409)
+  }
   const status = error.code ? REFUSALS[error.code] : undefined
   if (status && error.message) return new AuthError(error.message, status)
   return new AuthError('Clinic Admins cannot be added right now. Nothing was created.', 503)
@@ -236,6 +249,8 @@ export async function createAccount(
       // A doctor joins the clinic of the administrator registering them.
       // Taken from the verified caller, never the request.
       const clinicId = await requireAdminClinic(store.clinicOfAdmin, caller)
+      // Room under the clinic's plan, before the login exists.
+      await store.checkPlanCapacity('doctor', { clinicId })
       const { specialization, contactNo } = body
       insertProfile = (userId) =>
         store.insertDoctor({
@@ -259,6 +274,8 @@ export async function createAccount(
       if (!doctor.isActive) {
         throw new AuthError('A deactivated account cannot register patients', 403)
       }
+      // Room under the clinic's plan, before the login exists.
+      await store.checkPlanCapacity('patient', { docId: doctor.docId })
       const { birthDate, gender, contactNo, address } = body
       insertProfile = (userId) =>
         store.insertPatient({

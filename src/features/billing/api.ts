@@ -20,6 +20,8 @@ export type Plan = {
   name: string
   priceCentavos: number | null
   billingInterval: 'forever' | 'month' | 'custom'
+  /** Migration 71. Null for Enterprise: set per agreement. */
+  limits: { clinicAdmins: number | null; activeDoctors: number | null; activePatients: number | null }
 }
 
 export type CurrentSubscription = {
@@ -28,6 +30,8 @@ export type CurrentSubscription = {
   periodStart: string
   periodEnd: string | null
   agreedPriceCentavos: number | null
+  /** A month given by the Super Admin without payment (migration 71). */
+  complimentary: boolean
 }
 
 export type ClinicPayment = {
@@ -53,11 +57,11 @@ export async function fetchClinicBilling(): Promise<ClinicBilling> {
   const [plans, current, payments] = await Promise.all([
     supabase
       .from('subscription_plan')
-      .select('plan_code, plan_name, plan_price_centavos, plan_billing_interval')
+      .select('plan_code, plan_name, plan_price_centavos, plan_billing_interval, plan_max_clinic_admins, plan_max_active_doctors, plan_max_active_patients')
       .order('plan_sort_order'),
     supabase
       .from('clinic_subscription')
-      .select('plan_code, subscription_status, subscription_period_start, subscription_period_end, subscription_agreed_price_centavos')
+      .select('plan_code, subscription_status, subscription_period_start, subscription_period_end, subscription_agreed_price_centavos, subscription_complimentary')
       .eq('subscription_status', 'active')
       .maybeSingle(),
     supabase
@@ -76,6 +80,12 @@ export async function fetchClinicBilling(): Promise<ClinicBilling> {
       name: row.plan_name,
       priceCentavos: row.plan_price_centavos,
       billingInterval: row.plan_billing_interval as Plan['billingInterval'],
+      // Before migration 71 the columns are absent: no limits, never undefined.
+      limits: {
+        clinicAdmins: row.plan_max_clinic_admins ?? null,
+        activeDoctors: row.plan_max_active_doctors ?? null,
+        activePatients: row.plan_max_active_patients ?? null,
+      },
     })),
     current: current.data
       ? {
@@ -84,6 +94,7 @@ export async function fetchClinicBilling(): Promise<ClinicBilling> {
           periodStart: current.data.subscription_period_start,
           periodEnd: current.data.subscription_period_end,
           agreedPriceCentavos: current.data.subscription_agreed_price_centavos,
+          complimentary: current.data.subscription_complimentary === true,
         }
       : null,
     payments: (payments.data ?? []).map((row) => ({

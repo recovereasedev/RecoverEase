@@ -21,6 +21,8 @@ import {
   type Plan,
 } from '@/features/billing/api'
 import { isDemoPaymentSimulatorEnabled, isOnlineCheckoutEnabled } from '@/features/billing/availability'
+import { EnterpriseContact } from '@/features/billing/components/enterprise-contact'
+import { useMyPlanUsage, usageLabel, type PlanUsage } from '@/features/billing/plan-limits'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { formatCentavos, formatPlanPrice } from '@/lib/money'
 import type { StatusTone } from '@/lib/status'
@@ -116,6 +118,8 @@ export function ClinicSubscriptionSection() {
     enabled: demoBuild,
   })
   const demoAvailable = demoBuild && demo.data === true
+  // Active accounts against the plan's limits (migration 71).
+  const planUsage = useMyPlanUsage().data ?? null
 
   const checkout = useMutation({
     mutationFn: startCheckout,
@@ -194,7 +198,7 @@ export function ClinicSubscriptionSection() {
           </Notice>
         ) : null}
 
-        <CurrentPlan billing={billing.data} />
+        <CurrentPlan billing={billing.data} usage={planUsage} />
 
         <ul className="grid gap-3 sm:grid-cols-2" aria-label="Plans">
           {billing.data.plans.map((plan) => (
@@ -206,7 +210,11 @@ export function ClinicSubscriptionSection() {
                 checkoutEnabled={checkoutEnabled}
                 demoAvailable={demoAvailable}
                 confirmingFree={confirmingFree}
-                currentIsPaid={billing.data.current?.planCode === 'basic' || billing.data.current?.planCode === 'premium'}
+                currentIsPaid={
+                  (billing.data.current?.planCode === 'basic' || billing.data.current?.planCode === 'premium') &&
+                  !billing.data.current.complimentary
+                }
+                usage={planUsage}
                 onSubscribe={(code) => checkout.mutate(code)}
                 onChooseFree={() => (confirmingFree ? toFree.mutate() : setConfirmingFree(true))}
                 onCancelFree={() => setConfirmingFree(false)}
@@ -239,7 +247,7 @@ function ReturnNotice({ state }: { state: ReturnState }) {
   }
 }
 
-function CurrentPlan({ billing }: { billing: ClinicBilling }) {
+function CurrentPlan({ billing, usage }: { billing: ClinicBilling; usage: PlanUsage | null }) {
   const current = billing.current
   const plan = billing.plans.find((p) => p.code === current?.planCode)
   if (!current || !plan) {
@@ -256,8 +264,29 @@ function CurrentPlan({ billing }: { billing: ClinicBilling }) {
         {plan.code === 'enterprise' && current.agreedPriceCentavos !== null
           ? `Agreed price ${formatCentavos(current.agreedPriceCentavos)}`
           : formatPlanPrice(plan)}
-        {current.periodEnd ? ` · paid until ${formatDate(current.periodEnd)}` : ''}
+        {current.periodEnd
+          ? current.complimentary
+            ? ` · complimentary until ${formatDate(current.periodEnd)}, then Free unless renewed`
+            : ` · paid until ${formatDate(current.periodEnd)}`
+          : ''}
       </p>
+      {current.complimentary ? (
+        <p className="mt-1 text-sm text-muted">Given by RecoverEase without payment.</p>
+      ) : null}
+      {usage ? (
+        <ul className="mt-3 grid gap-1 text-sm text-body sm:grid-cols-3" aria-label="Accounts on this plan">
+          <li data-numeric>{usageLabel(usage, 'clinic_admin')}</li>
+          <li data-numeric>{usageLabel(usage, 'doctor')}</li>
+          <li data-numeric>{usageLabel(usage, 'patient')}</li>
+        </ul>
+      ) : null}
+      {usage?.overLimit ? (
+        <Notice tone="warning" title="Over your plan's limits" className="mt-3">
+          Your clinic has more active accounts than the {usage.planName} plan allows. Nobody has been removed and every
+          record is kept, but no account can be added or reactivated until the clinic is within its limits. Upgrade, or
+          deactivate accounts you no longer need.
+        </Notice>
+      ) : null}
     </Card>
   )
 }
@@ -270,6 +299,7 @@ function PlanCard(props: {
   demoAvailable: boolean
   confirmingFree: boolean
   currentIsPaid: boolean
+  usage: PlanUsage | null
   onSubscribe: (code: 'basic' | 'premium') => void
   onChooseFree: () => void
   onCancelFree: () => void
@@ -282,6 +312,7 @@ function PlanCard(props: {
         {isCurrent ? <Badge tone="info">Current plan</Badge> : null}
       </div>
       <p className="mt-1 text-sm text-body" data-numeric>{formatPlanPrice(plan)}</p>
+      <PlanLimitsList plan={plan} />
       <div className="mt-auto pt-4">
         {(plan.code === 'basic' || plan.code === 'premium') && props.demoAvailable ? (
           <Link
@@ -310,6 +341,7 @@ function PlanCard(props: {
               {props.currentIsPaid ? (
                 <p className="text-sm text-body">The rest of your paid month is given up and not refunded.</p>
               ) : null}
+              <FreeDowngradeWarning plan={plan} usage={props.usage} />
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" disabled={isBusy} onClick={props.onChooseFree}>
                   Yes, switch to Free
@@ -325,11 +357,54 @@ function PlanCard(props: {
             </Button>
           )
         ) : null}
-        {plan.code === 'enterprise' && !isCurrent ? (
-          <p className="text-sm text-muted">Priced per agreement. Contact RecoverEase.</p>
-        ) : null}
+        {plan.code === 'enterprise' ? <EnterpriseContact isCurrent={isCurrent} /> : null}
       </div>
     </Card>
+  )
+}
+
+/** "1 clinic · 1 Clinic Admin · 1 active doctor · 10 active patients". */
+function PlanLimitsList({ plan }: { plan: Plan }) {
+  // Limits come from migration 71; without them there is nothing to list.
+  if (!plan.limits) return null
+  const { clinicAdmins, activeDoctors, activePatients } = plan.limits
+  const item = (value: number | null, one: string, many: string) =>
+    typeof value !== 'number' ? null : `${value.toLocaleString()} ${value === 1 ? one : many}`
+  const items =
+    plan.code === 'enterprise'
+      ? ['Clinics, Clinic Admins, doctors and patients set in your agreement']
+      : [
+          '1 clinic',
+          item(clinicAdmins, 'Clinic Admin', 'Clinic Admins'),
+          item(activeDoctors, 'active doctor', 'active doctors'),
+          item(activePatients, 'active patient', 'active patients'),
+        ].filter((entry): entry is string => entry !== null)
+  return (
+    <ul className="mt-2 space-y-0.5 text-sm text-muted" aria-label={`${plan.name} limits`}>
+      {items.map((entry) => (
+        <li key={entry} data-numeric>
+          {entry}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Moving to Free while over its limits removes nobody, but blocks adding. */
+function FreeDowngradeWarning({ plan, usage }: { plan: Plan; usage: PlanUsage | null }) {
+  if (!usage || !plan.limits) return null
+  const over = [
+    [usage.usage.clinicAdmins, plan.limits.clinicAdmins, 'Clinic Admins'],
+    [usage.usage.activeDoctors, plan.limits.activeDoctors, 'active doctors'],
+    [usage.usage.activePatients, plan.limits.activePatients, 'active patients'],
+  ].filter(([used, max]) => typeof max === 'number' && (used as number) > max)
+  if (over.length === 0) return null
+  return (
+    <p className="text-sm text-body">
+      Free allows {over.map(([, max, noun]) => `${max} ${noun}`).join(', ')}; your clinic has{' '}
+      {over.map(([used, , noun]) => `${used} ${noun}`).join(', ')}. Nobody is removed, but no account can be added or
+      reactivated until the clinic is within Free's limits.
+    </p>
   )
 }
 

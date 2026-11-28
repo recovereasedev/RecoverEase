@@ -44,6 +44,8 @@ describe('database schema', () => {
       'clinic_subscription',
       'doctor',
       'doctor_note',
+      'enterprise_inquiry',
+      'enterprise_inquiry_message',
       'medication_dose_conflict',
       'medication_log',
       'medication_schedule',

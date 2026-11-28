@@ -18,7 +18,11 @@ const CODE_HEADING = 'Enter your authenticator code'
 function consoleCalls(requests: readonly string[]): string[] {
   return requests.filter(
     (request) =>
-      request.includes('rpc/super_admin_') && !request.endsWith('rpc/super_admin_assured'),
+      request.includes('rpc/super_admin_') &&
+      !request.endsWith('rpc/super_admin_assured') &&
+      // The header's Enterprise-requests count (migration 72) is the
+      // console's chrome, on every page, not a page's own call.
+      !request.endsWith('rpc/super_admin_enterprise_unread_count'),
   )
 }
 
@@ -59,7 +63,7 @@ test.describe('the authenticator step', () => {
     expect(stub.factorsNow().map((factor) => factor.status)).toEqual(['verified'])
 
     const nav = page.getByRole('navigation', { name: 'Main' })
-    await expect(nav.getByRole('link')).toHaveText(['Overview', 'Clinics', 'Announcements', 'Audit log'])
+    await expect(nav.getByRole('link')).toHaveText(['Overview', 'Clinics', 'Enterprise requests', 'Announcements', 'Audit log'])
     // The platform sends no notifications, so there is no bell.
     await expect(page.getByRole('link', { name: /Notifications/ })).toHaveCount(0)
   })
@@ -183,7 +187,7 @@ test.describe('the console', () => {
     page,
     signInAs,
   }) => {
-    await signInAs('super_admin', {}, { mfa: { verifiedFactor: true, aal: 'aal2' } })
+    const stub = await signInAs('super_admin', {}, { mfa: { verifiedFactor: true, aal: 'aal2' } })
 
     const sent: unknown[] = []
     // After signInAs: the stub's catch-all for functions/v1 is registered
@@ -202,8 +206,30 @@ test.describe('the console', () => {
       })
     })
 
-    await page.goto('/platform/clinics')
-    await page.getByRole('button', { name: 'Add Clinic Admin to Harbor Clinic' }).click()
+    // Clinic Admins are added from the clinic's details (migration 71).
+    stub.setRpcResult('super_admin_clinic_detail', {
+      clinic: {
+        clinic_id: IDS.clinic,
+        clinic_name: 'Harbor Clinic',
+        clinic_status: 'active',
+        clinic_timezone: 'Asia/Manila',
+        clinic_created_at: '2026-10-01T00:00:00Z',
+      },
+      clinic_admins: [],
+      subscription: null,
+      plan_usage: {
+        plan_code: 'basic',
+        plan_name: 'Basic',
+        limits: { clinic_admins: 2, active_doctors: 5, active_patients: 50 },
+        usage: { clinic_admins: 0, active_doctors: 0, active_patients: 0 },
+        can_add: { clinic_admin: true, doctor: true, patient: true },
+        over_limit: false,
+      },
+      history: [],
+      payments: [],
+    })
+    await page.goto(`/platform/clinics/${IDS.clinic}`)
+    await page.getByRole('button', { name: 'Add Clinic Admin' }).click()
 
     const dialog = page.getByRole('dialog', { name: 'Add a Clinic Admin to Harbor Clinic' })
     await dialog.getByLabel(/First name/).fill('Ana')
