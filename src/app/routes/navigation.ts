@@ -34,6 +34,12 @@ export type NavItem = {
   shortLabel?: string
   /** Matches nested routes, e.g. /doctor/patients/:id under "Patients". */
   matchPrefix?: boolean
+  /**
+   * A count shown beside the label. `enterprise_unread`: replies from
+   * RecoverEase in the clinic's Enterprise conversation (migration 72), which
+   * live under Settings → Subscription.
+   */
+  badge?: 'enterprise_unread'
 }
 
 export type NavSection = {
@@ -172,7 +178,7 @@ const ADMIN_NAV: NavSection[] = [
     heading: 'System',
     items: [
       { label: 'Audit log', to: '/admin/audit', icon: ScrollText },
-      { label: 'Settings', to: '/admin/settings', icon: Settings },
+      { label: 'Settings', to: '/admin/settings', icon: Settings, badge: 'enterprise_unread' },
       { label: 'My profile', to: '/admin/profile', icon: User },
     ],
   },

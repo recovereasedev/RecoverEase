@@ -43,6 +43,13 @@ Migrations **71** (`20260902100071_subscription_plan_limits.sql`) and **72** (`2
   - RecoverEase Clinic: 3 doctors.
   - Sample2: 2 doctors.
   - All three stay exactly as they are.
+- **Harborview after migration 71 (expected, accepted; its subscription is not changed):**
+  - It stays on **Free** (1 Clinic Admin, 1 doctor, 10 patients). No Enterprise terms and no complimentary Basic or Premium are assigned to it.
+  - Everyone keeps working: its 10 doctors and 11 patients stay active, sign in, and keep every record, prescription, schedule and message.
+  - It shows as **over limit** in the Super Admin directory and in its own Settings → Subscription.
+  - Refused until it is back within the limits or its plan changes: registering a new doctor or patient, reactivating a deactivated one, and adding a second Clinic Admin. The Add and Reactivate buttons are disabled with the reason, and the database refuses the same actions from any other path.
+  - Not affected: deactivating, editing, discharging or reopening a patient, and reassigning a patient to another of its doctors.
+  - Consequence for production smoke tests: no new `@smoke.invalid` doctor or patient can be registered there. Use existing accounts, or a clinic with room.
 
 ### Enforcement
 
@@ -102,18 +109,24 @@ Migrations **71** (`20260902100071_subscription_plan_limits.sql`) and **72** (`2
   - A complimentary month is labelled as one, with its end date.
   - Switching to Free warns when the clinic would be over Free's limits.
   - **Enterprise → Contact us** opens the conversation pop-up, with an unread-reply count on the button.
+  - **If migration 71 is missing** (not yet applied, or rolled back while this web app is live), the page reads the plans and subscription again without 71's columns and shows them without limits, instead of an error. Any other error is still shown.
+- **Menu:** "Settings" carries the same unread-reply count as the Contact us button (same query, same database function, so the clinic always comes from the signed-in Clinic Admin). Reading the conversation clears both. Nothing is shown when there are none, before migration 72, or on an error.
 - **Doctors** (Clinic Admin) and **Patients** (doctor): the Add button is disabled at the limit, with the reason shown.
 
-## Not decided: two items need Kean's approval
+## The demo payment simulator (decided) and two known payment-classification issues
 
 1. **The demo payment simulator grants a plan from a button press.** Requirement 7 says paid entitlement must follow verified payment confirmation.
    - **How it works now:** migration 70's simulator (enabled only for the Defense Demo Clinic `e0d42c98…`) activates Basic or Premium from a simulated payment. It is never revenue and is labelled `demo_simulated`, but **its limits apply**.
-   - **Options:**
-     - (a) Keep it for the demo clinic only (current behaviour, clearly labelled).
-     - (b) Make simulated subscriptions keep Free's limits.
-     - (c) Switch the simulator off.
-   - **Status:** unchanged pending your choice.
-2. **The platform-wide clinic creation limit (requirement 8).** It is proposed below and not built.
+   - **Decided (Kean, 29 Nov 2026): switch the simulator off after the 4 Dec defense.** Until then it stays exactly as it is; this PR does not change it. Afterwards: remove the Vercel Production switch, remove the clinic from the database allowlist, return the Defense Demo Clinic to Free through the Super Admin, keep every simulated payment record, and verify that no simulated Premium remains. These are production steps outside this PR, each with approval.
+2. **Known, documented, not changed:** two places treat any `paid` payment as a real one, whatever its provider or mode (simulated, or PayMongo test mode):
+   - `paid_payment_ends_complimentary` ends a complimentary month on any paid payment, so the page then shows "paid until".
+   - `v_paid_running` in `super_admin_assign_clinic_plan` refuses a complimentary month, and asks to confirm ending the plan, over any paid subscription.
+   - Revenue and paid-subscriber figures are **not** affected: they count only live PayMongo payments.
+   - With the simulator off and PayMongo checkout off in production, nothing can create such a payment. Revisit both before PayMongo checkout is ever switched on.
+
+## Not decided
+
+- **The platform-wide clinic creation limit (requirement 8).** It is proposed below and not built.
 
 ### Proposed data model for the clinic creation limit (not implemented)
 
@@ -164,4 +177,6 @@ A clinic's subscription governs **that clinic's** accounts. It must not restrict
   - `tests/unit/create-account-handler.test.ts`: the capacity check runs before the login exists.
   - `tests/unit/plan-limits.test.tsx`: the parser, messages, disabled buttons, the Enterprise pop-up and the inbox.
   - `tests/unit/platform-console.test.tsx`: the directory, filters, New Clinic with a plan, clinic details, and the replace-paid confirmation.
+  - `tests/unit/billing-api.test.ts`: the Settings → Subscription read with migration 71 and without it (the missing-column fallback), and that other errors still surface.
+  - `tests/unit/enterprise-unread-badge.test.tsx`: the Settings menu badge: the count and its spoken label, 9+, nothing when zero, without a conversation or on an error, other roles never ask, and reading the conversation clears it.
 - **Limitation:** PGlite has a single connection, so two truly concurrent adds cannot be raced in the test suite. The test shows the lock is held for the transaction, which is what serialises them in PostgreSQL.

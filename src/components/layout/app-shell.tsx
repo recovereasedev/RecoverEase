@@ -14,6 +14,7 @@ import { ThemeControl } from '@/components/layout/theme-control'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/auth-context'
 import { useQueryKeys } from '@/features/auth/use-query-keys'
+import { EnterpriseUnreadBadge } from '@/features/billing/components/enterprise-unread-badge'
 import { useUnreadNotificationCount } from '@/features/notifications/hooks'
 import { fetchEnterpriseUnreadCount } from '@/features/platform/subscriptions-api'
 import { ReminderTray } from '@/features/reminders/components/reminder-tray'
@@ -60,7 +61,7 @@ function navLinkClasses(isActive: boolean): string {
   )
 }
 
-function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
+export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const { user } = useAuth()
   const labelId = useId()
   if (!user) return null
@@ -106,6 +107,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
                         aria-hidden="true"
                       />
                       {item.label}
+                      {item.badge === 'enterprise_unread' ? <EnterpriseUnreadBadge /> : null}
                     </>
                   )}
                 </NavLink>

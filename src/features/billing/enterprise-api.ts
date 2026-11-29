@@ -75,7 +75,9 @@ export function parseEnterpriseThread(data: unknown): EnterpriseThread | null {
 
 /** This clinic's conversation, or null if it has never written. */
 export async function fetchMyEnterpriseThread(): Promise<EnterpriseThread | null> {
-  const { data, error } = await supabase.rpc('clinic_admin_enterprise_thread')
+  // A stable, read-only function: called with GET, so it is never mistaken
+  // for a write (the Settings menu badge reads it on every Clinic Admin page).
+  const { data, error } = await supabase.rpc('clinic_admin_enterprise_thread', undefined, { get: true })
   if (error?.code === 'PGRST202' || error?.code === '42883') return null
   if (error) throw error
   return parseEnterpriseThread(data)
