@@ -62,10 +62,9 @@
      helper sizes, so they are set to the same 17px and 15px here: one change
      moves every screen, and no component chooses a size of its own.
 
-     The design's floor is 14px. `label-sm` and `text-xs` are still 12px:
-     the phone's bottom bar, the calendar and the charts were measured at
-     that size, and raising them is component work for the phases that
-     redesign those components. */
+     The design's floor is 14px ("never below 14"). `text-xs` and
+     `label-sm`, the two smallest steps, are 14px (Phase 4), so no
+     component can set smaller text by choosing a token. */
   --text-display: 3.5rem; /* 56px */
   --text-display--line-height: 3.75rem;
   --text-display--letter-spacing: -0.03em;
@@ -117,8 +116,10 @@
   --text-label-md--letter-spacing: 0.05em;
   --text-label-md--font-weight: 600;
 
-  --text-label-sm: 0.75rem;
-  --text-label-sm--line-height: 1rem;
+  --text-label-sm: 0.875rem; /* 14px: the floor */
+  --text-label-sm--line-height: 1.25rem;
+  --text-xs: 0.875rem; /* 14px: Tailwind's smallest step, raised to the floor */
+  --text-xs--line-height: 1.25rem;
   --text-label-sm--font-weight: 500;
 
   /* ---- Brand: blue ------------------------------------------------------
@@ -250,6 +251,13 @@
   --color-on-fill-soft: #dbe7fc;
   /* The drawer's backdrop: dark in either theme. */
   --color-scrim: #0f2747;
+  /* The primary action (the CEO design, p1): the one filled button on a
+     screen. Royal blue under white here; the design's light blue under
+     dark text in the dark theme. 5.17 / 7.08 / 9.4 : 1. */
+  --color-action: #2563eb;
+  --color-action-hover: #1d4fc4;
+  --color-action-active: #183f9c;
+  --color-on-action: #ffffff;
 
   --color-inverse-surface: #0f2747;
   --color-inverse-on-surface: #e8eef8; /* 12.86:1 on inverse-surface */
@@ -295,6 +303,9 @@
   --radius-md: 0.5rem; /* 8px - buttons, inputs */
   --radius-lg: 1rem; /* 16px - cards, modals */
   --radius-xl: 1.5rem; /* 24px - large panels */
+  /* The CEO design (p1): buttons 14px, hero cards 20px. */
+  --radius-control: 0.875rem; /* 14px - buttons */
+  --radius-hero: 1.25rem; /* 20px - the one hero card on a screen */
 
   /* ---- Elevation --------------------------------------------------------
      Restrained by specification: offset 0 4px, blur 12px, 8% neutral. Only
@@ -902,6 +913,13 @@
     --color-scrim: #000000;
     --color-on-fill-soft: #d0dfff;
     --color-fill-brand-deep: #16264a;
+    /* #0b1220 on these: 6.92 / 8.85 / 10.6 : 1. */
+    --color-action: #6b9bff;
+    --color-action-hover: #8db3ff;
+    --color-action-active: #a9c6ff;
+    --color-on-action: #0b1220;
+    --illo-backdrop: #1b2c4f;
+    --illo-backdrop-mint: #153a3a;
     --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.3);
     --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.35), 0 1px 2px -1px rgb(0 0 0 / 0.3);
     --shadow-md: 0 4px 12px 0 rgb(0 0 0 / 0.4);
@@ -994,6 +1012,12 @@
     --color-scrim: #0f2747;
     --color-on-fill-soft: #dbe7fc;
     --color-fill-brand-deep: #0f2747;
+    --color-action: #2563eb;
+    --color-action-hover: #1d4fc4;
+    --color-action-active: #183f9c;
+    --color-on-action: #ffffff;
+    --illo-backdrop: #dcebfc;
+    --illo-backdrop-mint: #ddf5ef;
     --shadow-xs: 0 1px 2px 0 rgb(15 39 71 / 0.04);
     --shadow-sm: 0 1px 3px 0 rgb(15 39 71 / 0.06), 0 1px 2px -1px rgb(15 39 71 / 0.04);
     --shadow-md: 0 4px 12px 0 rgb(15 39 71 / 0.08);
@@ -1023,3 +1047,12 @@
     --color-role-soft: #edf2f8;
   }
 }
+
+/* The pulse line under a page title belongs to the patient's and the
+   clinician's screens (the CEO design, p1). The Clinic Admin and Super Admin
+   consoles stay plain and dense. */
+[data-role='admin'] .page-pulse,
+[data-role='super_admin'] .page-pulse {
+  display: none;
+}
+

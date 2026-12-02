@@ -209,13 +209,16 @@ export type PatientDoseState = 'due' | 'overdue' | 'missed' | 'taken' | 'skipped
 
 export const patientDoseStatus: Record<PatientDoseState, StatusDescriptor> = {
   due: medicationLogStatus.pending,
+  // The patient's own words (the CEO design, p1): encourage, never scold.
+  // Amber for late; red is kept for emergencies, so a dose that was not
+  // taken is amber too. Clinicians keep the clinical "Missed".
   overdue: {
-    label: 'Overdue',
+    label: 'Running late',
     icon: AlarmClock,
     tone: 'warning',
     description: 'The time has passed. You can still record this dose.',
   },
-  missed: { ...medicationLogStatus.missed, tone: 'danger' },
+  missed: { ...medicationLogStatus.missed, label: 'Not taken', tone: 'warning' },
   taken: medicationLogStatus.taken,
   skipped: medicationLogStatus.skipped,
 }

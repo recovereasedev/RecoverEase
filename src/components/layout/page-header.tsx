@@ -2,6 +2,7 @@ import { ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
+import { PulseLine } from '@/components/ui/pulse-line'
 import { cn } from '@/lib/utils'
 
 export type Breadcrumb = {
@@ -25,6 +26,8 @@ export type PageHeaderProps = {
    * adherence ring, a headline count. Falls below the title on narrow ones.
    */
   aside?: ReactNode
+  /** The pulse line under the title; on by default. */
+  pulse?: boolean
   className?: string
 }
 
@@ -51,6 +54,7 @@ export function PageHeader({
   breadcrumbs,
   actions,
   aside,
+  pulse = true,
   className,
 }: PageHeaderProps) {
   return (
@@ -103,6 +107,10 @@ export function PageHeader({
           <h1 className="text-headline-lg text-heading sm:text-title">
             {title}
           </h1>
+          {/* The pulse line under the title (the CEO design, p1). The Clinic
+              Admin and Super Admin consoles leave it out (index.css): they
+              stay plain and dense. */}
+          {pulse ? <PulseLine className="page-pulse mt-1 h-5 w-16" /> : null}
 
           {description ? (
             <p className="mt-1.5 max-w-2xl text-body-md text-muted">

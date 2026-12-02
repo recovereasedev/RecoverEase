@@ -23,7 +23,7 @@ import { cn } from '@/lib/utils'
 const buttonVariants = cva(
   [
     'inline-flex items-center justify-center gap-2 whitespace-nowrap',
-    'rounded-[var(--radius-md)] font-semibold',
+    'rounded-[var(--radius-control)] font-semibold',
     'transition-colors duration-[var(--duration-fast)]',
     'disabled:pointer-events-none disabled:opacity-50',
     '[&_svg]:shrink-0',
@@ -31,10 +31,14 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
+        // The one filled button on a screen (the CEO design, p1). Its fill
+        // and text are the action tokens: royal blue under white, or the
+        // design's light blue under dark text in the dark theme.
         primary:
-          'bg-fill-brand-800 text-white hover:bg-fill-brand-700 active:bg-fill-brand-900',
+          'bg-[var(--color-action)] text-[var(--color-on-action)] hover:bg-[var(--color-action-hover)] active:bg-[var(--color-action-active)]',
+        // The quieter action: the design's blue outline.
         secondary:
-          'bg-surface text-accent-800 border border-accent-600 hover:bg-accent-50 active:bg-accent-100',
+          'bg-surface text-brand-700 border border-brand-600 hover:bg-brand-50 active:bg-brand-100',
         accent:
           'bg-fill-accent-700 text-white hover:bg-fill-accent-800 active:bg-fill-accent-900',
         outline:
