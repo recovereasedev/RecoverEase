@@ -29,12 +29,16 @@ test.describe('the patient’s journal on My recovery', () => {
       'true',
     )
 
-    // The long note is a one-line preview until its entry is opened.
+    // The long note is one line until its entry is opened, then in full.
     const entry = journal.locator('details').filter({ hasText: 'Walked to the end of the road' })
-    const fullNote = entry.locator('p').getByText(LONG_NOTE, { exact: true })
-    await expect(fullNote).toBeHidden()
+    const note = entry.getByText(LONG_NOTE, { exact: true })
+    await expect(note).toBeVisible()
+    const closed = (await note.boundingBox())!.height
+    await expect(note).toHaveCSS('white-space', 'nowrap')
     await entry.locator('summary').click()
-    await expect(fullNote).toBeVisible()
+    await expect(entry).toHaveAttribute('open', '')
+    await expect(note).toHaveCSS('white-space', 'pre-wrap')
+    expect((await note.boundingBox())!.height).toBeGreaterThan(closed * 2)
   })
 
   test('puts the streak beside today’s entry, with the last seven days', async ({

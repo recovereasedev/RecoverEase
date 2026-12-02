@@ -193,8 +193,8 @@ function Journal({ logs }: { logs: readonly RecoveryLog[] }) {
 }
 
 /**
- * One day: the date and mood always, the note as a one-line preview that
- * opens to the patient's own words in full.
+ * One day: the date and mood always, the note as one line that opens to the
+ * patient's own words in full.
  */
 function JournalEntry({ log }: { log: RecoveryLog }) {
   const heading = (
@@ -222,13 +222,15 @@ function JournalEntry({ log }: { log: RecoveryLog }) {
     )
   }
 
+  // One element for the note: a single line while closed, the patient's own
+  // words in full once opened. Nothing is duplicated for assistive
+  // technology, which reads the whole note either way.
   return (
     <details className="group">
       <summary className="flex cursor-pointer list-none items-start gap-3 px-4 py-3 hover:bg-surface-sunken/60 sm:px-5 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1">
           {heading}
-          {/* A preview for the eye; the full note below is what is read out. */}
-          <span aria-hidden="true" className="mt-0.5 block truncate text-sm text-body group-open:hidden">
+          <span className="mt-0.5 block truncate text-sm text-body group-open:mt-1.5 group-open:overflow-visible group-open:whitespace-pre-wrap group-open:text-base group-open:leading-relaxed">
             {log.recovery_log_notes}
           </span>
         </span>
@@ -237,10 +239,6 @@ function JournalEntry({ log }: { log: RecoveryLog }) {
           aria-hidden="true"
         />
       </summary>
-      {/* The patient's own words, at reading size. */}
-      <p className="whitespace-pre-wrap px-4 pb-4 leading-relaxed text-body sm:px-5">
-        {log.recovery_log_notes}
-      </p>
     </details>
   )
 }

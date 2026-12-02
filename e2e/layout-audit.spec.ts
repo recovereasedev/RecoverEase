@@ -68,6 +68,11 @@ for (const [role, routes] of Object.entries(ROUTES) as [Role, readonly string[]]
         role === 'patient' ? RECOVERY_JOURNAL : {},
         role === 'super_admin' ? { mfa: { verifiedFactor: true, aal: 'aal2' } } : {},
       )
+      // An uncaught script error fails the route. A read the stub leaves
+      // unanswered (an admin dashboard's totals, checkout activity) is not
+      // one: the page shows its own error state for that.
+      const errors: string[] = []
+      page.on('pageerror', (error) => errors.push(error.message))
       for (const size of WIDTHS) {
         await page.setViewportSize({ width: size.width, height: size.height })
         await page.goto(route)
@@ -86,6 +91,8 @@ for (const [role, routes] of Object.entries(ROUTES) as [Role, readonly string[]]
           await page.screenshot({ path: `${shots}/${slug}--${size.width}.png`, fullPage: true })
         }
       }
+      // An uncaught script error is a real fault whatever the data.
+      expect(errors, `uncaught errors on ${route}`).toEqual([])
     })
   }
 }
