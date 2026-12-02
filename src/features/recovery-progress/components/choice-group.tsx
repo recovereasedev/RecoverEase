@@ -18,6 +18,7 @@ export function ChoiceGroup<T extends string | number>({
   onChange,
   className,
   wrapOnPhone = false,
+  appearance = 'segmented',
 }: {
   /** Names the group for assistive technology. */
   legend: string
@@ -27,7 +28,10 @@ export function ChoiceGroup<T extends string | number>({
   className?: string
   /** Three to a row on a phone, for more options than fit across one. */
   wrapOnPhone?: boolean
+  /** A segmented control (the period), or separate pills (p4's categories). */
+  appearance?: 'segmented' | 'pills'
 }) {
+  const pills = appearance === 'pills'
   const name = useId()
 
   return (
@@ -37,7 +41,8 @@ export function ChoiceGroup<T extends string | number>({
           own option instead of pushing the last one onto a row of its own. */}
       <div
         className={cn(
-          'grid gap-1 rounded-[var(--radius-md)] bg-surface-sunken p-1 sm:inline-grid sm:grid-flow-col sm:auto-cols-auto',
+          'grid gap-1 sm:inline-grid sm:grid-flow-col sm:auto-cols-auto',
+          pills ? 'gap-1.5' : 'rounded-[var(--radius-md)] bg-surface-sunken p-1',
           wrapOnPhone ? 'grid-cols-3 sm:grid-cols-none' : 'auto-cols-fr grid-flow-col',
         )}
       >
@@ -49,9 +54,14 @@ export function ChoiceGroup<T extends string | number>({
               className={cn(
                 'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[var(--radius-sm)] px-3 py-1.5 text-center text-sm leading-tight transition-colors duration-[var(--duration-fast)] sm:min-h-10 sm:px-4',
                 'has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-600',
+                pills && 'rounded-full',
                 isChecked
-                  ? 'bg-surface font-semibold text-heading shadow-[var(--shadow-xs)]'
-                  : 'font-medium text-body hover:text-heading',
+                  ? pills
+                    ? 'bg-brand-50 font-semibold text-brand-700'
+                    : 'bg-surface font-semibold text-heading shadow-[var(--shadow-xs)]'
+                  : pills
+                    ? 'font-medium text-muted hover:bg-surface-sunken hover:text-heading'
+                    : 'font-medium text-body hover:text-heading',
               )}
             >
               <input

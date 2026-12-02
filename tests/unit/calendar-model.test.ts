@@ -165,10 +165,12 @@ describe('a dose on the calendar', () => {
       MANILA,
       after,
     ).map((event) => [event.detail, event.status!.label])
+    // Phase 4 (the CEO design, p1): the patient's words, Not taken and
+    // Running late.
     expect(details).toEqual([
-      ['Not taken', 'Missed'],
+      ['Not taken', 'Not taken'],
       ['Skipped', 'Skipped'],
-      ['Not recorded yet', 'Overdue'],
+      ['Not recorded yet', 'Running late'],
     ])
   })
 })

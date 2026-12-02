@@ -118,20 +118,26 @@ export function RecoveryProgress({
             progress.isSwitching && 'opacity-60',
           )}
         >
-          {/* The period's figures beside the chart on a wide screen, above
-              it on a narrower one. */}
-          <div className="grid gap-5 xl:grid-cols-[15rem_minmax(0,1fr)] xl:items-start">
-          <SummaryRow days={days} summary={summary} logs={logs} doses={doses} />
-
+          {/* The CEO design (p4): the categories as pills, then the selected
+              category's one headline figure, then its chart. Each figure is
+              stated once, beside the chart it summarises. */}
           <div className="min-w-0">
             <ChoiceGroup
               legend="Show the chart for"
               options={INDICATORS}
               value={indicator}
               onChange={setIndicator}
+              appearance="pills"
               wrapOnPhone
             />
-            <div className="mt-4">
+            <Headline
+              indicator={indicator}
+              days={days}
+              summary={summary}
+              logs={logs}
+              doses={doses}
+            />
+            <div className="mt-3">
               {indicator === 'overall' ? (
                 <OverallChart period={period} summary={summary} logs={logs} doses={doses} />
               ) : indicator === 'mood' ? (
@@ -175,9 +181,8 @@ export function RecoveryProgress({
               )}
             </div>
           </div>
-          </div>
 
-          <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
+          <div className="flex flex-wrap items-start gap-x-4 gap-y-3 border-t border-[var(--color-border)] pt-4">
             <Button
               variant="outline"
               size="sm"
@@ -220,14 +225,16 @@ type SourceQuery<T> = {
 
 type Summary = ReturnType<typeof summariseProgress>
 
-/* ---- The period's figures, stated once --------------------------------- */
+/* ---- The selected category's figure, stated once --------------------- */
 
-function SummaryRow({
+function Headline({
+  indicator,
   days,
   summary,
   logs,
   doses,
 }: {
+  indicator: Indicator
   days: readonly string[]
   summary: Summary
   logs: SourceQuery<unknown>
@@ -235,22 +242,19 @@ function SummaryRow({
 }) {
   const moodState = sourceState(logs)
   const dosesState = sourceState(doses)
-  const overallState =
-    moodState === 'failed' || dosesState === 'failed'
-      ? 'failed'
-      : moodState === 'loading' || dosesState === 'loading'
-        ? 'loading'
-        : 'ready'
   const { overall, mood, medication } = summary
 
-  return (
-    <dl
-      aria-label="Summary for this period"
-      className="grid gap-px overflow-hidden rounded-[var(--radius-md)] bg-[var(--color-border)] sm:grid-cols-3 xl:grid-cols-1"
-    >
+  if (indicator === 'overall') {
+    return (
       <Figure
-        label="Overall"
-        state={overallState}
+        label="Mood and medication combined"
+        state={
+          moodState === 'failed' || dosesState === 'failed'
+            ? 'failed'
+            : moodState === 'loading' || dosesState === 'loading'
+              ? 'loading'
+              : 'ready'
+        }
         value={overall.average === null ? null : formatPercent(overall.average)}
         detail={
           overall.average === null
@@ -258,6 +262,10 @@ function SummaryRow({
             : `Based on ${overall.daysWithData} of ${days.length} days with records.`
         }
       />
+    )
+  }
+  if (indicator === 'mood') {
+    return (
       <Figure
         label="Average reported mood"
         state={moodState}
@@ -275,6 +283,10 @@ function SummaryRow({
             : `Rated on ${mood.ratedDays} of ${summary.days.length} days`
         }
       />
+    )
+  }
+  if (indicator === 'medication') {
+    return (
       <Figure
         label="Doses taken"
         state={dosesState}
@@ -289,8 +301,10 @@ function SummaryRow({
                 }`
         }
       />
-    </dl>
-  )
+    )
+  }
+  // Treatment goals and the roadmap are snapshots: their views state them.
+  return null
 }
 
 function sourceState(query: SourceQuery<unknown>): 'loading' | 'failed' | 'ready' {
@@ -298,6 +312,7 @@ function sourceState(query: SourceQuery<unknown>): 'loading' | 'failed' | 'ready
   return query.data === undefined ? 'loading' : 'ready'
 }
 
+/** One big figure with what it is and what it rests on beside it (p4). */
 function Figure({
   label,
   state,
@@ -309,29 +324,27 @@ function Figure({
   value: ReactNode
   detail: string
 }) {
+  const ready = state === 'ready' && value !== null
   return (
-    <div className="bg-surface px-4 py-3">
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd>
-        {state === 'ready' && value !== null ? (
-          <>
-            <p className="text-headline-lg text-heading" data-numeric>
-              {value}
-            </p>
-            <p className="text-sm text-muted" data-numeric>
-              {detail}
-            </p>
-          </>
-        ) : (
-          <p className="mt-1 text-sm text-body">
-            {state === 'loading'
+    <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      {ready ? (
+        <p className="text-headline-xl text-heading" data-numeric>
+          {value}
+        </p>
+      ) : null}
+      <div className="min-w-0 text-sm text-muted" data-numeric>
+        <span>{label}</span>
+        {' · '}
+        <p className="inline">
+          {ready
+            ? detail
+            : state === 'loading'
               ? 'Loading…'
               : state === 'failed'
                 ? 'Not available.'
                 : detail}
-          </p>
-        )}
-      </dd>
+        </p>
+      </div>
     </div>
   )
 }
@@ -358,9 +371,6 @@ function OverallChart({
 
   return (
     <section aria-label="Overall recovery progress">
-      <p className="mb-2 text-sm text-muted">
-        Mood and medication combined, day by day
-      </p>
       {failed.length > 0 ? (
         <div className="space-y-2">
           {failed.map(({ what, query }) => (
@@ -491,7 +501,7 @@ function MethodNotes() {
           className="size-4 transition-transform duration-[var(--duration-fast)] group-open:rotate-180"
           aria-hidden="true"
         />
-        How these figures are worked out
+        How is this calculated?
       </summary>
       <div className="mt-2 max-w-prose space-y-2 text-xs text-muted">
         <p>

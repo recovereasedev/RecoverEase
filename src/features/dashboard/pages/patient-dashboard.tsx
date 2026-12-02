@@ -1,29 +1,31 @@
 import { endOfToday, format, startOfToday } from 'date-fns'
 import {
   AlarmClock,
-  ArrowRight,
   CalendarDays,
   CheckCircle2,
   Flame,
   NotebookPen,
-  Pill,
   Target,
 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { FormError } from '@/components/feedback/form-error'
-import { InlineEmpty, StateView } from '@/components/feedback/state-view'
-import { PageHeader } from '@/components/layout/page-header'
+import { EmptyState, StateView } from '@/components/feedback/state-view'
+import {
+  EmptyAppointmentsIllustration,
+  EmptyTasksIllustration,
+  FriendlyDoctorIllustration,
+} from '@/components/illustrations/illustrations'
 import { Badge, StatusBadge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { Card, CardBody } from '@/components/ui/card'
-import { ListRow, ListRows } from '@/components/ui/list-row'
+import { Card, CardBody, CardHeader } from '@/components/ui/card'
+import { HeroCard } from '@/components/ui/hero-card'
 import { ProgressBar } from '@/components/ui/progress'
-import { PageSection } from '@/components/ui/section-heading'
+import { PulseLine } from '@/components/ui/pulse-line'
 import { useAppointments, useSetAppointmentStatus } from '@/features/appointments/hooks'
 import { useCurrentUser } from '@/features/auth/auth-context'
-import { patientDoseState } from '@/features/medications/dose-status'
+import { patientDoseState, pickNextDose } from '@/features/medications/dose-status'
 import { useDoses, useSetDoseStatus } from '@/features/medications/hooks'
 import { calculateStreak } from '@/features/recovery-logs/api'
 import { useRecoveryLogs } from '@/features/recovery-logs/hooks'
@@ -47,24 +49,27 @@ function greeting(now = new Date()): string {
   return 'Good evening'
 }
 
+const LINK = 'inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:underline sm:min-h-0'
+
 /**
- * Module 5.6 "View Personal Recovery Dashboard".
+ * Module 5.6 "View Personal Recovery Dashboard", in the CEO design (p3).
  *
- * RecoverEase 2.0 answers one question first: "what do I need to do today?"
+ * It answers one question first: "what do I need to do today?"
  *
- * - **Today** is the one raised surface on the screen. It holds every action a
- *   patient owes today - each dose, then today's recovery entry - in one list,
- *   so the answer is a single place to look rather than three cards of equal
- *   weight. An overdue dose is tinted, told in words ("Overdue", with its
- *   icon), and given the solid button: it is the most urgent thing a patient
- *   can do here, so it is the easiest thing to see and to press.
- * - **Your recovery** is encouragement, not instruction: the streak, and how
- *   far through the treatment goals they are, with the next goal named.
- * - **Upcoming care** is the next appointment, with the one action it can take.
+ * - **Welcome:** the greeting, the day and how many doses are left, with the
+ *   pulse line and the friendly doctor.
+ * - **Next up:** the one hero card. The dose to take now (the earliest
+ *   running late, otherwise the earliest still to come) and the screen's one
+ *   filled button, Mark as taken.
+ * - **Later today:** the rest of today's doses by part of the day. Each has a
+ *   quieter Mark taken, and a status pill only when something is an
+ *   exception.
+ * - **How are you feeling today?:** today's recovery entry.
+ * - **Today's progress and Upcoming care** sit beside them: doses taken,
+ *   the treatment goal and the streak, then the next appointment.
  *
- * On a phone the three stack in that order, so the first thing on screen is
- * the dose that is due, not a streak counter. There are no summary tiles
- * showing numbers the patient cannot act on.
+ * On a phone they stack in that order, so the dose that is due is the first
+ * thing below the greeting. Every number is one the patient can act on.
  */
 export function PatientDashboard() {
   useDocumentTitle('Dashboard')
@@ -87,7 +92,7 @@ export function PatientDashboard() {
   const appointmentsQuery = useAppointments(patientId)
   const plansQuery = useTreatmentPlans(patientId)
   const setDoseStatus = useSetDoseStatus(patientId)
-  // Re-evaluated every minute, so a dose turns Overdue while the page is open.
+  // Re-evaluated every minute, so a dose turns Running late while the page is open.
   const now = useNow()
   const setAppointmentStatus = useSetAppointmentStatus()
   // The dose the patient has just marked, so only its badge animates in -
@@ -137,344 +142,503 @@ export function PatientDashboard() {
   const overdueCount = doses.filter(
     (dose) => patientDoseState(dose, now) === 'overdue',
   ).length
+  const remaining = doses.filter(
+    (dose) => dose.medication_log_status === 'pending',
+  ).length
+
+  const nextDose = pickNextDose(doses, now)
+  const laterDoses = doses.filter(
+    (dose) => dose.medication_log_id !== nextDose?.medication_log_id,
+  )
+
+  const markTaken = (doseId: string) => {
+    setConfirmedId(doseId)
+    setDoseStatus.mutate({ doseId, status: 'taken' })
+  }
 
   return (
-    <>
-      <PageHeader
-        title={`${greeting()}, ${firstName}`}
-        description={format(new Date(now), 'EEEE d MMMM')}
-      />
-
-      <div
-        ref={focusRecovery}
-        className="grid gap-section lg:grid-cols-3 lg:gap-8"
+    <div ref={focusRecovery} className="space-y-section lg:space-y-8">
+      {/* --- Welcome ----------------------------------------------------- */}
+      <section
+        aria-labelledby="welcome-heading"
+        className="relative overflow-hidden rounded-[var(--radius-hero)] border border-[var(--color-border)] bg-gradient-to-r from-brand-50 to-accent-50 px-6 py-6 sm:px-8"
       >
-        {/* --- Today ------------------------------------------------------- */}
-        <PageSection
-          className="lg:col-span-2"
-          title="Today"
-          description={
-            doses.length > 0 ? (
-              <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="flex items-center justify-between gap-6">
+          <div className="min-w-0">
+            <h1
+              id="welcome-heading"
+              className="text-headline-lg text-heading sm:text-title"
+            >
+              {greeting()}, {firstName}
+            </h1>
+            <p className="mt-1.5 text-body-md text-muted">
+              {format(new Date(now), 'EEEE d MMMM')}
+              {doses.length > 0 ? (
                 <span data-numeric>
-                  {takenCount} of {doses.length}{' '}
-                  {doses.length === 1 ? 'dose' : 'doses'} taken
+                  {' · '}
+                  {remaining === 0
+                    ? 'every dose recorded'
+                    : `${remaining} ${remaining === 1 ? 'dose' : 'doses'} to go`}
                 </span>
-                {overdueCount > 0 ? (
-                  <span className="inline-flex items-center gap-1 font-medium text-warning-800">
-                    <AlarmClock className="size-4" aria-hidden="true" />
-                    {overdueCount} overdue
-                  </span>
-                ) : null}
-              </span>
-            ) : undefined
-          }
-          action={
-            <Link
-              to="/patient/medications"
-              className={buttonVariants({ variant: 'ghost', size: 'sm' })}
-            >
-              All medication
-              <ArrowRight aria-hidden="true" />
-            </Link>
-          }
-        >
-          <Card variant="elevated" className="overflow-hidden">
-            <StateView
-              isPending={dosesQuery.isPending}
-              error={dosesQuery.error}
-              data={dosesQuery.data}
-              onRetry={() => void dosesQuery.refetch()}
-              loadingLabel="Loading today’s doses…"
-              empty={
-                <InlineEmpty icon={Pill}>
-                  No doses scheduled today. When your doctor sets a medication
-                  schedule, the doses will appear here.
-                </InlineEmpty>
-              }
-            >
-              {(todayDoses) => (
-                <ListRows>
-                  {todayDoses.map((dose) => {
-                    const state = patientDoseState(dose, now)
-                    const status = patientDoseStatus[state]
-                    const isDone = dose.medication_log_status === 'taken'
-                    const isOverdue = state === 'overdue'
-                    const name =
-                      dose.medication_schedule?.medication_schedule_name ??
-                      'Medication'
-                    const time = formatTime(dose.medication_log_scheduled_at)
-                    return (
-                      <ListRow
-                        key={dose.medication_log_id}
-                        // The tint is a second cue; the word Overdue and its
-                        // icon carry the state on their own.
-                        className={cn(isOverdue && 'bg-warning-50')}
-                        title={name}
-                        description={
-                          <>
-                            {
-                              dose.medication_schedule
-                                ?.medication_schedule_dosage
-                            }{' '}
-                            · due <span data-numeric>{time}</span>
-                          </>
-                        }
-                        status={
-                          <StatusBadge
-                            key={state}
-                            status={status}
-                            className={cn(
-                              isDone &&
-                                confirmedId === dose.medication_log_id &&
-                                'motion-confirm',
-                            )}
-                          />
-                        }
-                        actions={
-                          !isDone ? (
-                            <Button
-                              size="sm"
-                              variant={isOverdue ? 'primary' : 'secondary'}
-                              isLoading={
-                                setDoseStatus.isPending &&
-                                setDoseStatus.variables?.doseId ===
-                                  dose.medication_log_id
-                              }
-                              onClick={() => {
-                                setConfirmedId(dose.medication_log_id)
-                                setDoseStatus.mutate({
-                                  doseId: dose.medication_log_id,
-                                  status: 'taken',
-                                })
-                              }}
-                            >
-                              Mark taken
-                              <span className="sr-only">
-                                : {name} at {time}
-                              </span>
-                            </Button>
-                          ) : null
-                        }
-                      />
-                    )
-                  })}
-                </ListRows>
-              )}
-            </StateView>
+              ) : null}
+            </p>
+            <PulseLine className="mt-3" />
+          </div>
+          {/* The friendly doctor (p2): decorative, and left out on a phone
+              so the dose that is due is the first thing on screen. */}
+          <div className="-my-6 hidden w-40 shrink-0 self-end sm:block lg:w-44">
+            <FriendlyDoctorIllustration />
+          </div>
+        </div>
+      </section>
 
-            {/* Today's recovery entry - the other thing a patient owes
-                today, in the same list of things to do - until their care
-                has ended (migration 61). */}
-            {ended ? (
-              <div className="border-t border-[var(--color-border)] p-4">
-                <CareEndedNotice />
-              </div>
-            ) : (
-            <ListRows className="border-t border-[var(--color-border)]">
-              <ListRow
-                title="Today’s recovery entry"
+      <div className="grid gap-section lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8">
+        <div className="min-w-0 space-y-section lg:space-y-6">
+          {/* --- Next up: the one thing to do now ----------------------- */}
+          {dosesQuery.isPending || dosesQuery.error ? (
+            <Card>
+              <StateView
+                isPending={dosesQuery.isPending}
+                error={dosesQuery.error}
+                data={dosesQuery.data}
+                onRetry={() => void dosesQuery.refetch()}
+                loadingLabel="Loading today’s doses…"
+              >
+                {() => null}
+              </StateView>
+            </Card>
+          ) : nextDose ? (
+            <NextUpCard
+              dose={nextDose}
+              now={now}
+              isSaving={
+                setDoseStatus.isPending &&
+                setDoseStatus.variables?.doseId === nextDose.medication_log_id
+              }
+              onTaken={() => markTaken(nextDose.medication_log_id)}
+            />
+          ) : (
+            <Card>
+              <EmptyState
+                className="py-8"
+                illustration={<EmptyTasksIllustration />}
+                title={
+                  doses.length === 0
+                    ? 'No doses scheduled today'
+                    : 'Nothing due right now'
+                }
                 description={
-                  loggedToday
-                    ? 'Recorded. Thank you.'
-                    : 'A short note each day is what your doctor reviews before your next appointment.'
+                  doses.length === 0
+                    ? 'When your doctor sets a medication schedule, the doses will appear here.'
+                    : 'Every dose for today has been recorded.'
                 }
-                status={
-                  loggedToday ? (
-                    <Badge tone="success">
-                      <CheckCircle2 className="size-3.5" aria-hidden="true" />
-                      Recorded
-                    </Badge>
-                  ) : null
-                }
-                actions={
-                  <Link
-                    to="/patient/recovery"
-                    className={buttonVariants({
-                      variant: loggedToday ? 'ghost' : 'primary',
-                      size: 'sm',
-                    })}
-                  >
-                    {loggedToday ? null : <NotebookPen aria-hidden="true" />}
-                    {loggedToday ? 'Edit today’s entry' : 'Log today'}
+              />
+            </Card>
+          )}
+
+          {/* --- Later today ------------------------------------------- */}
+          {laterDoses.length > 0 ? (
+            <Card>
+              <CardHeader
+                title="Later today"
+                action={
+                  <Link to="/patient/medications" className={LINK}>
+                    All medications
                   </Link>
                 }
               />
-            </ListRows>
-            )}
-          </Card>
-        </PageSection>
+              <DoseGroups
+                doses={laterDoses}
+                now={now}
+                confirmedId={confirmedId}
+                savingId={
+                  setDoseStatus.isPending
+                    ? setDoseStatus.variables?.doseId
+                    : undefined
+                }
+                onTaken={markTaken}
+              />
+            </Card>
+          ) : null}
 
-        <div className="space-y-section">
-          {/* --- Your recovery ----------------------------------------------
-              Module 5.12 (streak) and 5.8 (goals). */}
-          <PageSection title="Your recovery">
+          {/* --- Today's recovery entry, until care has ended ------------ */}
+          {ended ? (
+            <CareEndedNotice />
+          ) : (
             <Card>
-              <CardBody className="space-y-4">
-                <div className="flex items-center gap-3">
-                  <Flame
-                    className="size-6 shrink-0 text-warning-700"
-                    aria-hidden="true"
+              <CardBody className="flex flex-wrap items-center justify-between gap-4">
+                <div className="min-w-0 flex-1 basis-64">
+                  <h2 className="text-headline-md text-heading">
+                    How are you feeling today?
+                  </h2>
+                  <p className="mt-1 text-sm text-muted">
+                    {loggedToday
+                      ? 'Recorded. Thank you.'
+                      : 'A short note each day is what your doctor reviews before your next appointment.'}
+                  </p>
+                </div>
+                {loggedToday ? (
+                  <Badge tone="success">
+                    <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                    Recorded
+                  </Badge>
+                ) : null}
+                <Link
+                  to="/patient/recovery"
+                  className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+                >
+                  {loggedToday ? null : <NotebookPen aria-hidden="true" />}
+                  {loggedToday ? 'Edit today’s entry' : 'Log today'}
+                </Link>
+              </CardBody>
+            </Card>
+          )}
+        </div>
+
+        <div className="min-w-0 space-y-section lg:space-y-6">
+          {/* --- Today's progress: doses, goal, streak ------------------ */}
+          <Card>
+            <CardBody className="space-y-4">
+              <h2 className="text-headline-md text-heading">Today’s progress</h2>
+              {doses.length > 0 ? (
+                <div>
+                  <p className="text-sm font-medium text-heading" data-numeric>
+                    {takenCount} of {doses.length}{' '}
+                    {doses.length === 1 ? 'dose' : 'doses'} taken
+                  </p>
+                  <ProgressBar
+                    className="mt-2"
+                    value={Math.round((takenCount / doses.length) * 100)}
+                    label="Today’s doses taken"
+                    valueText={`${takenCount} of ${doses.length} doses taken`}
                   />
-                  <p className="text-body">
-                    <span
-                      className="text-headline-md text-heading"
-                      data-numeric
-                    >
+                  {overdueCount > 0 ? (
+                    <p className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-warning-800">
+                      <AlarmClock className="size-4" aria-hidden="true" />
+                      {overdueCount} running late
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+
+              <div className={cn(doses.length > 0 && 'border-t border-[var(--color-border)] pt-4')}>
+                <div className="flex items-baseline justify-between gap-3">
+                  <h3 className="text-base font-semibold text-heading">
+                    Treatment goals
+                  </h3>
+                  <Link to="/patient/treatment" className={LINK}>
+                    View plan
+                  </Link>
+                </div>
+                {plansQuery.isPending ? (
+                  <p className="mt-2 text-sm text-muted">Loading…</p>
+                ) : goalProgress && goalProgress.total > 0 ? (
+                  <>
+                    <p className="mt-1 text-sm text-muted">
+                      <span className="font-medium text-heading" data-numeric>
+                        {goalProgress.achieved} of {goalProgress.total}
+                      </span>{' '}
+                      achieved
+                    </p>
+                    {/* The bar repeats the sentence above rather than
+                        replacing it, so the information does not depend on
+                        seeing it. */}
+                    <ProgressBar
+                      className="mt-2"
+                      value={goalProgress.percentage ?? 0}
+                      tone="accent"
+                      label="Treatment goals achieved"
+                      valueText={`${goalProgress.achieved} of ${goalProgress.total} goals achieved`}
+                    />
+                    {nextGoal ? (
+                      <p className="mt-3 flex items-start gap-2 text-sm text-body">
+                        <Target
+                          className="mt-0.5 size-4 shrink-0 text-muted"
+                          aria-hidden="true"
+                        />
+                        <span>
+                          <span className="text-muted">Next: </span>
+                          {nextGoal.treatment_goal_description}
+                          {nextGoal.treatment_goal_target_date ? (
+                            <span className="text-muted">
+                              {' '}
+                              · by{' '}
+                              {formatDate(nextGoal.treatment_goal_target_date)}
+                            </span>
+                          ) : null}
+                        </span>
+                      </p>
+                    ) : null}
+                  </>
+                ) : (
+                  <p className="mt-1 text-sm text-muted">
+                    Your doctor has not set any goals yet.
+                  </p>
+                )}
+              </div>
+
+              {/* The streak, as encouragement (p3's soft teal note). */}
+              <p className="flex items-center gap-2.5 rounded-[var(--radius-md)] bg-accent-50 px-3 py-2.5 text-sm text-accent-800">
+                <Flame className="size-4 shrink-0" aria-hidden="true" />
+                {streak === 0 ? (
+                  'Log today to begin your streak.'
+                ) : (
+                  <span>
+                    <span className="font-semibold" data-numeric>
                       {streak}
                     </span>{' '}
                     {streak === 1 ? 'day logged in a row' : 'days logged in a row'}
-                  </p>
-                </div>
-                {streak === 0 ? (
-                  <p className="text-sm text-muted">
-                    Log today to start a streak.
-                  </p>
-                ) : null}
+                  </span>
+                )}
+              </p>
+            </CardBody>
+          </Card>
 
-                <div className="border-t border-[var(--color-border)] pt-4">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <h3 className="text-base font-semibold text-heading">
-                      Treatment goals
-                    </h3>
-                    <Link
-                      to="/patient/treatment"
-                      className="inline-flex min-h-11 items-center text-sm font-semibold text-role hover:underline sm:min-h-0"
-                    >
-                      View plan
-                    </Link>
-                  </div>
-                  {plansQuery.isPending ? (
-                    <p className="mt-2 text-sm text-muted">Loading…</p>
-                  ) : goalProgress && goalProgress.total > 0 ? (
-                    <>
-                      <p className="mt-1 text-sm text-muted">
-                        <span className="font-medium text-heading" data-numeric>
-                          {goalProgress.achieved} of {goalProgress.total}
-                        </span>{' '}
-                        achieved
-                      </p>
-                      {/* The bar repeats the sentence above rather than
-                          replacing it, so the information does not depend
-                          on seeing it. */}
-                      <ProgressBar
-                        className="mt-2"
-                        value={goalProgress.percentage ?? 0}
-                        tone="accent"
-                        label="Treatment goals achieved"
-                        valueText={`${goalProgress.achieved} of ${goalProgress.total} goals achieved`}
-                      />
-                      {nextGoal ? (
-                        <p className="mt-3 flex items-start gap-2 text-sm text-body">
-                          <Target
-                            className="mt-0.5 size-4 shrink-0 text-muted"
-                            aria-hidden="true"
-                          />
-                          <span>
-                            <span className="text-muted">Next: </span>
-                            {nextGoal.treatment_goal_description}
-                            {nextGoal.treatment_goal_target_date ? (
-                              <span className="text-muted">
-                                {' '}
-                                · by{' '}
-                                {formatDate(nextGoal.treatment_goal_target_date)}
-                              </span>
-                            ) : null}
-                          </span>
-                        </p>
-                      ) : null}
-                    </>
-                  ) : (
-                    <p className="mt-1 text-sm text-muted">
-                      Your doctor has not set any goals yet.
-                    </p>
-                  )}
-                </div>
+          {/* --- Upcoming care ------------------------------------------ */}
+          <Card>
+            <CardHeader
+              title="Upcoming care"
+              action={
+                <Link to="/patient/appointments" className={LINK}>
+                  All appointments
+                </Link>
+              }
+            />
+            {appointmentsQuery.isPending ? (
+              <CardBody>
+                <p className="text-muted">Loading…</p>
               </CardBody>
-            </Card>
-          </PageSection>
-
-          {/* --- Upcoming care --------------------------------------------- */}
-          <PageSection
-            title="Upcoming care"
-            action={
-              <Link
-                to="/patient/appointments"
-                className={buttonVariants({ variant: 'ghost', size: 'sm' })}
-              >
-                All appointments
-                <ArrowRight aria-hidden="true" />
-              </Link>
-            }
-          >
-            <Card>
-              {appointmentsQuery.isPending ? (
-                <CardBody>
-                  <p className="text-muted">Loading…</p>
-                </CardBody>
-              ) : nextAppointment ? (
-                <CardBody className="space-y-3">
-                  <div>
-                    <p className="text-sm text-muted">Next appointment</p>
-                    <p className="mt-0.5 flex items-start gap-2 text-body-lg font-semibold text-heading">
-                      <CalendarDays
-                        className="mt-1 size-5 shrink-0 text-role"
-                        aria-hidden="true"
-                      />
-                      <span data-numeric>
-                        {formatDateTime(nextAppointment.appointment_date)}
-                      </span>
-                    </p>
-                  </div>
-                  <StatusBadge
-                    status={appointmentStatus[nextAppointment.appointment_status]}
-                  />
-                  {nextAppointment.appointment_status === 'scheduled' ? (
-                    <Button
-                      block
-                      isLoading={setAppointmentStatus.isPending}
-                      onClick={() =>
-                        setAppointmentStatus.mutate({
-                          appointmentId: nextAppointment.appointment_id,
-                          status: 'confirmed',
-                        })
-                      }
-                    >
-                      Confirm attendance
-                    </Button>
-                  ) : null}
-                  {/* A confirmation the server refused says so (NA-02). */}
-                  {setAppointmentStatus.isError &&
-                  setAppointmentStatus.variables?.appointmentId ===
-                    nextAppointment.appointment_id ? (
-                    <FormError
-                      error={setAppointmentStatus.error}
-                      title="Your attendance was not confirmed"
+            ) : nextAppointment ? (
+              <CardBody className="space-y-3">
+                <div>
+                  <p className="text-sm text-muted">Next appointment</p>
+                  <p className="mt-0.5 flex items-start gap-2 text-body-lg font-semibold text-heading">
+                    <CalendarDays
+                      className="mt-1 size-5 shrink-0 text-role"
+                      aria-hidden="true"
                     />
-                  ) : null}
-                </CardBody>
-              ) : (
-                <InlineEmpty
-                  icon={CalendarDays}
-                  action={
-                    <Link
-                      to="/patient/appointments"
-                      className={buttonVariants({
-                        variant: 'secondary',
-                        size: 'sm',
-                      })}
-                    >
-                      Book a follow-up
-                    </Link>
-                  }
-                >
-                  You have no upcoming appointments.
-                </InlineEmpty>
-              )}
-            </Card>
-          </PageSection>
+                    <span data-numeric>
+                      {formatDateTime(nextAppointment.appointment_date)}
+                    </span>
+                  </p>
+                </div>
+                <StatusBadge
+                  status={appointmentStatus[nextAppointment.appointment_status]}
+                />
+                {nextAppointment.appointment_status === 'scheduled' ? (
+                  <Button
+                    block
+                    variant="secondary"
+                    isLoading={setAppointmentStatus.isPending}
+                    onClick={() =>
+                      setAppointmentStatus.mutate({
+                        appointmentId: nextAppointment.appointment_id,
+                        status: 'confirmed',
+                      })
+                    }
+                  >
+                    Confirm attendance
+                  </Button>
+                ) : null}
+                {/* A confirmation the server refused says so (NA-02). */}
+                {setAppointmentStatus.isError &&
+                setAppointmentStatus.variables?.appointmentId ===
+                  nextAppointment.appointment_id ? (
+                  <FormError
+                    error={setAppointmentStatus.error}
+                    title="Your attendance was not confirmed"
+                  />
+                ) : null}
+              </CardBody>
+            ) : (
+              <EmptyState
+                className="py-6"
+                illustration={<EmptyAppointmentsIllustration />}
+                title="No appointments yet."
+                action={
+                  <Link
+                    to="/patient/appointments"
+                    className={buttonVariants({ variant: 'secondary', size: 'sm' })}
+                  >
+                    Book a follow-up
+                  </Link>
+                }
+              />
+            )}
+          </Card>
         </div>
       </div>
-    </>
+    </div>
+  )
+}
+
+/* ---- Next up ----------------------------------------------------------- */
+
+type TodayDose = NonNullable<ReturnType<typeof useDoses>['data']>[number]
+
+function doseName(dose: TodayDose): string {
+  return dose.medication_schedule?.medication_schedule_name ?? 'Medication'
+}
+
+/**
+ * The hero card (p1, p3): the dose to take now, with the screen's one filled
+ * button. White text on the text-safe brand gradient.
+ */
+function NextUpCard({
+  dose,
+  now,
+  isSaving,
+  onTaken,
+}: {
+  dose: TodayDose
+  now: number
+  isSaving: boolean
+  onTaken: () => void
+}) {
+  const name = doseName(dose)
+  const time = formatTime(dose.medication_log_scheduled_at)
+  const late = patientDoseState(dose, now) === 'overdue'
+  return (
+    <HeroCard>
+      <section
+        aria-label="Next up"
+        className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4"
+      >
+        <div className="min-w-0">
+          <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-white">
+            <span>
+              Next up · <span data-numeric>{time}</span>
+            </span>
+            {late ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2 py-0.5">
+                <AlarmClock className="size-3.5" aria-hidden="true" />
+                Running late
+              </span>
+            ) : null}
+          </p>
+          <p className="mt-1 text-headline-md text-white">{name}</p>
+          {dose.medication_schedule?.medication_schedule_dosage ? (
+            <p className="text-body-md text-white">
+              {dose.medication_schedule.medication_schedule_dosage}
+            </p>
+          ) : null}
+        </div>
+        <Button
+          size="lg"
+          className="bg-white text-brand-700 hover:bg-brand-50 active:bg-brand-100 max-sm:w-full"
+          isLoading={isSaving}
+          onClick={onTaken}
+        >
+          Mark as taken
+          <span className="sr-only">
+            : {name} at {time}
+          </span>
+        </Button>
+      </section>
+    </HeroCard>
+  )
+}
+
+/* ---- Later today: grouped by part of the day ----------------------------- */
+
+const PARTS = [
+  { label: 'Morning', until: 12 },
+  { label: 'Afternoon', until: 17 },
+  { label: 'Evening', until: 24 },
+] as const
+
+function DoseGroups({
+  doses,
+  now,
+  confirmedId,
+  savingId,
+  onTaken,
+}: {
+  doses: readonly TodayDose[]
+  now: number
+  confirmedId: string | null
+  savingId: string | undefined
+  onTaken: (doseId: string) => void
+}) {
+  const sorted = doses.toSorted(
+    (a, b) =>
+      new Date(a.medication_log_scheduled_at).getTime() -
+      new Date(b.medication_log_scheduled_at).getTime(),
+  )
+  const groups = PARTS.map((part, index) => {
+    const from = index === 0 ? 0 : PARTS[index - 1]!.until
+    return {
+      label: part.label,
+      items: sorted.filter((dose) => {
+        const hour = new Date(dose.medication_log_scheduled_at).getHours()
+        return hour >= from && hour < part.until
+      }),
+    }
+  }).filter((group) => group.items.length > 0)
+
+  return (
+    <div className="px-4 pb-2 sm:px-5">
+      {groups.map((group) => (
+        <section key={group.label} aria-label={group.label} className="pt-3">
+          <h3 className="border-b border-[var(--color-border)] pb-1.5 text-sm font-semibold text-muted">
+            {group.label}
+          </h3>
+          <ul className="divide-y divide-[var(--color-border)]">
+            {group.items.map((dose) => {
+              const state = patientDoseState(dose, now)
+              const isDone = dose.medication_log_status === 'taken'
+              const name = doseName(dose)
+              const time = formatTime(dose.medication_log_scheduled_at)
+              return (
+                <li
+                  key={dose.medication_log_id}
+                  className={cn(
+                    'flex flex-wrap items-center gap-x-4 gap-y-2 py-3',
+                    // The tint is a second cue; the words and icon carry it.
+                    state === 'overdue' && '-mx-2 rounded-[var(--radius-md)] bg-warning-50 px-2',
+                  )}
+                >
+                  <span className="w-14 shrink-0 font-semibold text-brand-700" data-numeric>
+                    {time}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-heading">{name}</p>
+                    {dose.medication_schedule?.medication_schedule_dosage ? (
+                      <p className="text-sm text-muted">
+                        {dose.medication_schedule.medication_schedule_dosage}
+                      </p>
+                    ) : null}
+                  </div>
+                  {/* Status pills show only exceptions (p1): a dose still to
+                      come needs none. */}
+                  {state !== 'due' ? (
+                    <StatusBadge
+                      key={state}
+                      status={patientDoseStatus[state]}
+                      className={cn(
+                        isDone && confirmedId === dose.medication_log_id && 'motion-confirm',
+                      )}
+                    />
+                  ) : null}
+                  {!isDone ? (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      isLoading={savingId === dose.medication_log_id}
+                      onClick={() => onTaken(dose.medication_log_id)}
+                    >
+                      Mark taken
+                      <span className="sr-only">
+                        : {name} at {time}
+                      </span>
+                    </Button>
+                  ) : null}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
   )
 }

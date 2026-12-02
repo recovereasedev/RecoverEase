@@ -91,8 +91,9 @@ function dose(id: string, name: string, status: string, scheduled: Date) {
   }
 }
 
+// A dose's row, or Patient Home's "Next up" hero card that holds one dose.
 const row = (name: string) =>
-  within(screen.getByText(name).closest('li') as HTMLElement)
+  within(screen.getByText(name).closest('li, section[aria-label="Next up"]') as HTMLElement)
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -112,10 +113,10 @@ afterEach(() => {
 })
 
 describe('the medication page', () => {
-  it('offers Mark taken on a Due or Overdue dose, and no Skip anywhere', () => {
+  it('offers Mark taken on a Due or Running late dose, and no Skip anywhere', () => {
     render(<PatientMedicationsPage />)
 
-    expect(row('Morning tablet').getByText('Overdue')).toBeInTheDocument()
+    expect(row('Morning tablet').getByText('Running late')).toBeInTheDocument()
     expect(row('Morning tablet').getByRole('button', { name: /^Mark taken/ })).toBeInTheDocument()
     expect(row('Evening tablet').getByText('Due')).toBeInTheDocument()
     expect(row('Evening tablet').getByRole('button', { name: /^Mark taken/ })).toBeInTheDocument()
@@ -159,10 +160,11 @@ describe('the medication page', () => {
     expect(state.mutate).toHaveBeenCalledWith({ doseId: 'd4', status: 'pending' })
   })
 
-  it('keeps Missed and Taken exactly as they were', () => {
+  // Phase 4 (the CEO design, p1): the patient reads "Not taken", never "Missed".
+  it('keeps Not taken and Taken as they were', () => {
     render(<PatientMedicationsPage />)
 
-    expect(row('Early tablet').getByText('Missed')).toBeInTheDocument()
+    expect(row('Early tablet').getByText('Not taken')).toBeInTheDocument()
     expect(row('Breakfast tablet').getByText('Taken')).toBeInTheDocument()
   })
 })
@@ -175,8 +177,12 @@ describe('the dashboard', () => {
       </MemoryRouter>,
     )
 
+    // Morning tablet is running late, so it is Next up: "Mark as taken".
     expect(
-      row('Morning tablet').getByRole('button', { name: /^Mark taken/ }),
+      row('Morning tablet').getByRole('button', { name: /^Mark as taken/ }),
+    ).toBeInTheDocument()
+    expect(
+      row('Evening tablet').getByRole('button', { name: /^Mark taken/ }),
     ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /skip/i })).not.toBeInTheDocument()
   })

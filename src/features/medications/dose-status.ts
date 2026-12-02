@@ -36,3 +36,25 @@ export function patientDoseState(
         : 'due'
   }
 }
+
+/**
+ * The dose Patient Home puts in its "Next up" hero card (the CEO design,
+ * p3): the earliest one running late, otherwise the earliest still to come.
+ * A dose already taken, skipped or not taken is never offered.
+ */
+export function pickNextDose<
+  T extends Pick<MedicationLog, 'medication_log_status' | 'medication_log_scheduled_at'>,
+>(doses: readonly T[], now: number = Date.now()): T | undefined {
+  const open = doses
+    .filter((dose) => dose.medication_log_status === 'pending')
+    .toSorted(
+      (a, b) =>
+        new Date(a.medication_log_scheduled_at).getTime() -
+        new Date(b.medication_log_scheduled_at).getTime(),
+    )
+  return (
+    open.find((dose) => patientDoseState(dose, now) === 'overdue') ??
+    open.find((dose) => patientDoseState(dose, now) === 'due')
+  )
+}
+

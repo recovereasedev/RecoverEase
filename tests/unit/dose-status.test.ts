@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { summariseAdherence, type MedicationLog } from '@/features/medications/api'
-import { patientDoseState } from '@/features/medications/dose-status'
+import { patientDoseState, pickNextDose } from '@/features/medications/dose-status'
 import { medicationLogStatus, patientDoseStatus } from '@/lib/status'
 
 /**
@@ -94,10 +94,12 @@ describe('how each state reads to the patient', () => {
     expect(patientDoseStatus.skipped).toBe(medicationLogStatus.skipped)
   })
 
-  it('shows Overdue as a warning, and Missed more strongly than that', () => {
+  // Phase 4 (the CEO design, p1): "Running late" and "Not taken", both
+  // amber - red is for emergencies only. The words and icons still differ.
+  it('shows Running late and Not taken as warnings, never red', () => {
     expect(patientDoseStatus.due.tone).toBe('info')
-    expect(patientDoseStatus.overdue).toMatchObject({ label: 'Overdue', tone: 'warning' })
-    expect(patientDoseStatus.missed).toMatchObject({ label: 'Missed', tone: 'danger' })
+    expect(patientDoseStatus.overdue).toMatchObject({ label: 'Running late', tone: 'warning' })
+    expect(patientDoseStatus.missed).toMatchObject({ label: 'Not taken', tone: 'warning' })
   })
 
   it('tells Due, Overdue and Missed apart without relying on colour', () => {
@@ -129,5 +131,29 @@ describe('what the clinician and the adherence figures see', () => {
     // patient's week and the doctor's adherence view count it as before.
     const result = summariseAdherence([dose('pending'), dose('taken')])
     expect(result).toMatchObject({ pending: 1, taken: 1, missed: 0, resolved: 1, rate: 100 })
+  })
+})
+
+describe('the next dose on Patient Home (the CEO design, p3: "Next up")', () => {
+  const now = new Date('2026-11-10T10:00:00').getTime()
+  const dose = (id: string, at: string, status: 'pending' | 'taken' | 'missed' | 'skipped') => ({
+    medication_log_id: id,
+    medication_log_status: status,
+    medication_log_scheduled_at: new Date(`2026-11-10T${at}:00`).toISOString(),
+  })
+
+  it('is the earliest dose that is running late, before any still to come', () => {
+    const doses = [dose('a', '12:40', 'pending'), dose('b', '09:00', 'pending'), dose('c', '08:00', 'pending')]
+    expect(pickNextDose(doses, now)?.medication_log_id).toBe('c')
+  })
+
+  it('is the earliest dose still to come when none is late', () => {
+    const doses = [dose('a', '20:00', 'pending'), dose('b', '12:40', 'pending'), dose('c', '08:00', 'taken')]
+    expect(pickNextDose(doses, now)?.medication_log_id).toBe('b')
+  })
+
+  it('never offers a dose already taken, skipped or not taken', () => {
+    const doses = [dose('a', '08:00', 'taken'), dose('b', '09:00', 'skipped'), dose('c', '07:00', 'missed')]
+    expect(pickNextDose(doses, now)).toBeUndefined()
   })
 })
