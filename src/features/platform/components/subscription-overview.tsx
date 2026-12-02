@@ -54,21 +54,18 @@ export function SubscriptionOverviewSection() {
 }
 
 export function SubscriptionFigures({ overview }: { overview: SubscriptionOverview }) {
-  const subscribersOf = (code: string) => overview.plans.find((plan) => plan.code === code)?.subscribers ?? 0
   const nameOf = (code: string) => overview.plans.find((plan) => plan.code === code)?.name ?? code
   const hasRevenue = overview.revenue.lifetimeCentavos > 0
 
   return (
     <>
+      {/* Each figure once (Phase 3): the subscribers per plan are the bars
+          under Subscription overview, and the revenue's breakdown is under
+          Revenue overview, so the band holds only the two totals. */}
       <StatBand
         label="Subscriptions and revenue"
-        className="lg:grid-cols-3"
         items={[
           { label: 'Total subscribers', value: overview.totalSubscribers, detail: 'Clinics with an active plan' },
-          { label: 'Free subscribers', value: subscribersOf('free') },
-          { label: 'Basic subscribers', value: subscribersOf('basic') },
-          { label: 'Premium subscribers', value: subscribersOf('premium') },
-          { label: 'Enterprise subscribers', value: subscribersOf('enterprise') },
           {
             label: 'Total revenue',
             value: formatCentavos(overview.revenue.lifetimeCentavos),
@@ -100,24 +97,9 @@ export function SubscriptionFigures({ overview }: { overview: SubscriptionOvervi
           description="Live payments PayMongo confirmed. Sandbox (test-mode) payments are never counted, nor are pending, failed or cancelled ones. Months are Philippine time."
         >
           <Card className="p-4 sm:p-5">
-            <dl className="grid grid-cols-2 gap-4">
-              <div>
-                <dt className="text-sm text-muted">Collected, all time</dt>
-                <dd className="text-base font-semibold text-heading" data-numeric>
-                  {formatCentavos(overview.revenue.lifetimeCentavos)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-sm text-muted">This month</dt>
-                <dd className="text-base font-semibold text-heading" data-numeric>
-                  {formatCentavos(overview.revenue.thisMonthCentavos)}
-                </dd>
-              </div>
-            </dl>
-
             {hasRevenue ? (
               <>
-                <h3 className="mt-5 text-sm font-semibold text-heading">By plan</h3>
+                <h3 className="text-sm font-semibold text-heading">By plan</h3>
                 <BarList
                   className="mt-2"
                   label="Revenue by plan"
@@ -141,7 +123,7 @@ export function SubscriptionFigures({ overview }: { overview: SubscriptionOvervi
                 />
               </>
             ) : (
-              <p className="mt-5 text-sm text-muted">
+              <p className="text-sm text-muted">
                 No live payments yet. Revenue appears here once PayMongo confirms a live payment.
               </p>
             )}

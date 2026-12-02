@@ -243,9 +243,12 @@ test.describe('the demo checkout, Clinic Admin to Super Admin', () => {
         await expect(row).toContainText(scenario.status)
         await expect(row).toContainText('Simulated')
 
+        // Phase 3: the per-plan counts are the plan bars, not cards.
+        const plans = platform.getByRole('list', { name: 'Clinics per plan' })
+        const clinics = (n: number) => `${n} ${n === 1 ? 'clinic' : 'clinics'}`
+        await expect(plans.getByRole('listitem').filter({ hasText: 'Basic ·' })).toContainText(clinics(scenario.basic))
+        await expect(plans.getByRole('listitem').filter({ hasText: 'Free ·' })).toContainText(clinics(scenario.free))
         const band = platform.getByLabel('Subscriptions and revenue')
-        await expect(band).toContainText(`Basic subscribers${scenario.basic}`)
-        await expect(band).toContainText(`Free subscribers${scenario.free}`)
         await expect(band).toContainText('Total revenue₱0.00')
         const summary = platform.getByLabel('Checkout summary')
         await expect(summary).toContainText(scenario.outcome === 'paid' ? '₱999.00' : '₱0.00')

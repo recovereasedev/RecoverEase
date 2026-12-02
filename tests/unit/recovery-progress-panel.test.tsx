@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query'
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { endOfDay, startOfDay, subDays } from 'date-fns'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -187,10 +187,13 @@ describe('the recovery progress panel', () => {
   })
 
   it('shows the mood average and leaves unrated days as gaps in the line', async () => {
+    const user = userEvent.setup()
     renderPanel()
 
-    expect(await screen.findByText('Average reported mood')).toBeInTheDocument()
-    expect(paragraph('4.0 / 5')).toBeInTheDocument()
+    // The average is in the summary row; the chart behind the Mood choice.
+    expect(screen.getByText('Average reported mood')).toBeInTheDocument()
+    await waitFor(() => expect(paragraph('4.0 / 5')).toBeInTheDocument())
+    await user.click(screen.getByRole('radio', { name: 'Mood' }))
 
     const chart = screen.getByRole('group', { name: /Mood rating by day/ })
     // Four rated days are four points; only the two consecutive ones are
@@ -236,7 +239,9 @@ describe('the recovery progress panel', () => {
     api.fetchAllDoses.mockResolvedValue([])
     renderPanel()
 
-    expect(await screen.findAllByText('No data in this period.')).toHaveLength(2)
+    // Once, in the chart area; the summary row says what is missing instead.
+    expect(await screen.findAllByText('No data in this period.')).toHaveLength(1)
+    expect(screen.getByText('No mood rating recorded.')).toBeInTheDocument()
     expect(screen.queryByText('0%')).not.toBeInTheDocument()
   })
 
