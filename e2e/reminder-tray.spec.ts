@@ -81,7 +81,7 @@ test.describe('the reminder card', () => {
     await page.goto('/patient')
     await expect(card(page)).toBeVisible()
     // The whole dashboard, not just the card: its other sections load too.
-    await expect(page.getByRole('heading', { name: 'Your recovery' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Today’s progress' })).toBeVisible()
     await page.waitForLoadState('networkidle')
 
     const tray = (await card(page).boundingBox())!

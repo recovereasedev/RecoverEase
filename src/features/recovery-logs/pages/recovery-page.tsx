@@ -78,10 +78,11 @@ export function RecoveryPage() {
       />
 
       {/* The CEO design (p4): today's entry and the recent entries on the
-          left, the recovery progress card on the right; stacked on a phone,
-          the entry first. */}
-      <div className="grid gap-section lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-6">
-        <div className="min-w-0 space-y-section lg:space-y-6">
+          left, the recovery progress card on the right from 1280px (below
+          that the sidebar leaves too little room for two); stacked, the
+          entry first. */}
+      <div className="grid gap-section xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:items-start xl:gap-6">
+        <div className="min-w-0 space-y-section xl:space-y-6">
           {/* --- Today's entry: module 5.9 ------------------------------- */}
           {careQuery.isPending ? (
             <LoadingState label="Checking your care…" />

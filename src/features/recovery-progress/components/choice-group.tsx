@@ -41,9 +41,14 @@ export function ChoiceGroup<T extends string | number>({
           own option instead of pushing the last one onto a row of its own. */}
       <div
         className={cn(
-          'grid gap-1 sm:inline-grid sm:grid-flow-col sm:auto-cols-auto',
-          pills ? 'gap-1.5' : 'rounded-[var(--radius-md)] bg-surface-sunken p-1',
-          wrapOnPhone ? 'grid-cols-3 sm:grid-cols-none' : 'auto-cols-fr grid-flow-col',
+          // Pills wrap onto a second row wherever they run out of room;
+          // the segmented control stays one row.
+          pills
+            ? 'flex flex-wrap gap-1.5'
+            : cn(
+                'grid gap-1 rounded-[var(--radius-md)] bg-surface-sunken p-1 sm:inline-grid sm:grid-flow-col sm:auto-cols-auto',
+                wrapOnPhone ? 'grid-cols-3 sm:grid-cols-none' : 'auto-cols-fr grid-flow-col',
+              ),
         )}
       >
         {options.map((option) => {

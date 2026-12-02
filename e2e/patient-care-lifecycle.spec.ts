@@ -139,7 +139,7 @@ test.describe('the patient once discharged', () => {
 
     await page.goto('/patient/recovery')
     await expect(page.getByText(ENDED)).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Log today' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'How are you today?' })).toHaveCount(0)
     await expect(page.getByText('Walked to the market')).toBeVisible()
 
     // The plan is still active; the patient's care is what ended.
@@ -183,7 +183,7 @@ test.describe('the whole lifecycle, doctor to patient and back', () => {
     await expect(page.getByText(ENDED).first()).toBeVisible()
     await page.goto('/patient/recovery')
     await expect(page.getByText(ENDED)).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Log today' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'How are you today?' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: /save entry/i })).toHaveCount(0)
     await signOut(page)
 
@@ -202,7 +202,7 @@ test.describe('the whole lifecycle, doctor to patient and back', () => {
     await expect(page).toHaveURL(/\/patient$/)
     await page.goto('/patient/recovery')
     await expect(page.getByText(ENDED)).toHaveCount(0)
-    await expect(page.getByRole('heading', { name: /Log today|Edit today’s entry/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'How are you today?' })).toBeVisible()
     await page.getByText('Good', { exact: true }).click()
     await page.getByLabel(/how was today/i).fill('Back in care and walking again.')
     await page.getByRole('button', { name: /save entry|update entry/i }).click()

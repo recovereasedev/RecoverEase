@@ -27,7 +27,7 @@ async function horizontalOverflow(page: Page): Promise<number> {
 }
 
 test.describe('the patient’s recovery progress', () => {
-  test('summarises the week between today’s entry and the journal', async ({ page, signInAs }) => {
+  test('summarises the week beside today’s entry and the recent entries', async ({ page, signInAs }) => {
     await signInAs('patient', WEEK)
     await page.goto('/patient/recovery')
 
@@ -36,12 +36,15 @@ test.describe('the patient’s recovery progress', () => {
     await expect(progress.getByText('Based on 5 of 7 days with records.')).toBeVisible()
     await expect(progress.getByRole('radio', { name: '7 days' })).toBeChecked()
 
-    // Phase 3 layout: below today's entry and above the journal, full width.
-    const entry = await page.getByRole('heading', { name: 'Log today' }).boundingBox()
-    const journal = await page.getByRole('heading', { name: 'Your journal' }).boundingBox()
+    // Phase 4 layout (the CEO design, p4): beside today's entry and the
+    // recent entries on a desktop, to their right.
+    await page.setViewportSize({ width: 1440, height: 900 })
+    const entry = await page.getByRole('heading', { name: 'How are you today?' }).boundingBox()
+    const recent = await page.getByRole('heading', { name: 'Recent entries' }).boundingBox()
     const heading = await progress.getByRole('heading', { name: 'Recovery progress', exact: true }).boundingBox()
-    expect(heading!.y).toBeGreaterThan(entry!.y)
-    expect(heading!.y).toBeLessThan(journal!.y)
+    expect(heading!.x).toBeGreaterThan(entry!.x + entry!.width)
+    expect(Math.abs(heading!.y - entry!.y)).toBeLessThan(24)
+    expect(recent!.y).toBeGreaterThan(entry!.y)
   })
 
   test('is driven from the keyboard', async ({ page, signInAs }) => {
