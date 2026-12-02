@@ -1,5 +1,5 @@
 import { expect, IDS, test } from './support/fixtures'
-import { RECOVERY_WEEK } from './support/recovery-week'
+import { RECOVERY_JOURNAL } from './support/recovery-journal'
 
 /**
  * Every signed-in route, for every role, at the four widths the layout is
@@ -37,6 +37,7 @@ const ROUTES: Record<Role, readonly string[]> = {
     '/doctor',
     '/doctor/patients',
     `/doctor/patients/${IDS.alicePat}`,
+    `/doctor/patients/${IDS.alicePat}?tab=recovery`,
     '/doctor/appointments',
     '/doctor/calendar',
     '/doctor/reports',
@@ -64,13 +65,14 @@ for (const [role, routes] of Object.entries(ROUTES) as [Role, readonly string[]]
     test(`${role} ${route} fits every width`, async ({ page, signInAs }) => {
       await signInAs(
         role,
-        role === 'patient' ? RECOVERY_WEEK : {},
+        role === 'patient' ? RECOVERY_JOURNAL : {},
         role === 'super_admin' ? { mfa: { verifiedFactor: true, aal: 'aal2' } } : {},
       )
       for (const size of WIDTHS) {
         await page.setViewportSize({ width: size.width, height: size.height })
         await page.goto(route)
-        await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+        // The first visit loads the route's chunk from a cold server.
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15_000 })
         await page.waitForLoadState('networkidle')
         await expect(page.getByText(/^Loading/)).toHaveCount(0)
 
@@ -80,7 +82,7 @@ for (const [role, routes] of Object.entries(ROUTES) as [Role, readonly string[]]
         expect(overflow, `${route} at ${size.width}px`).toBeLessThanOrEqual(0)
 
         if (shots) {
-          const slug = route.replace(/^\//, '').replace(/[/:]/g, '_').replace(/[0-9a-f-]{36}/, 'id')
+          const slug = route.replace(/^\//, '').replace(/[/:?=]/g, '_').replace(/[0-9a-f-]{36}/, 'id')
           await page.screenshot({ path: `${shots}/${slug}--${size.width}.png`, fullPage: true })
         }
       }
