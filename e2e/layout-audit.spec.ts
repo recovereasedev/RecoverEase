@@ -1,0 +1,89 @@
+import { expect, IDS, test } from './support/fixtures'
+import { RECOVERY_WEEK } from './support/recovery-week'
+
+/**
+ * Every signed-in route, for every role, at the four widths the layout is
+ * designed for: nothing on any of them may be wider than the screen.
+ *
+ * Set LAYOUT_SHOTS to a folder to also save a full-page screenshot of each,
+ * for comparing a layout change before and after. The data is the browser
+ * tests' stub (e2e/support), so nothing here reaches a real database.
+ */
+
+const WIDTHS = [
+  { name: 'desktop', width: 1440, height: 900 },
+  { name: 'laptop', width: 1366, height: 768 },
+  { name: 'tablet', width: 768, height: 1024 },
+  { name: 'mobile', width: 390, height: 844 },
+] as const
+
+type Role = 'patient' | 'doctor' | 'admin' | 'super_admin'
+
+const ROUTES: Record<Role, readonly string[]> = {
+  patient: [
+    '/patient',
+    '/patient/recovery',
+    '/patient/treatment',
+    '/patient/medications',
+    '/patient/appointments',
+    '/patient/calendar',
+    '/patient/roadmap',
+    '/patient/chat',
+    '/patient/notifications',
+    '/patient/announcements',
+    '/patient/profile',
+  ],
+  doctor: [
+    '/doctor',
+    '/doctor/patients',
+    `/doctor/patients/${IDS.alicePat}`,
+    '/doctor/appointments',
+    '/doctor/calendar',
+    '/doctor/reports',
+    '/doctor/announcements',
+    '/doctor/notifications',
+    '/doctor/profile',
+  ],
+  admin: [
+    '/admin',
+    '/admin/doctors',
+    '/admin/announcements',
+    '/admin/audit',
+    '/admin/reports',
+    '/admin/notifications',
+    '/admin/settings',
+    '/admin/profile',
+  ],
+  super_admin: ['/platform', '/platform/clinics', '/platform/announcements', '/platform/audit'],
+}
+
+const shots = process.env['LAYOUT_SHOTS']
+
+for (const [role, routes] of Object.entries(ROUTES) as [Role, readonly string[]][]) {
+  for (const route of routes) {
+    test(`${role} ${route} fits every width`, async ({ page, signInAs }) => {
+      await signInAs(
+        role,
+        role === 'patient' ? RECOVERY_WEEK : {},
+        role === 'super_admin' ? { mfa: { verifiedFactor: true, aal: 'aal2' } } : {},
+      )
+      for (const size of WIDTHS) {
+        await page.setViewportSize({ width: size.width, height: size.height })
+        await page.goto(route)
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+        await page.waitForLoadState('networkidle')
+        await expect(page.getByText(/^Loading/)).toHaveCount(0)
+
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        )
+        expect(overflow, `${route} at ${size.width}px`).toBeLessThanOrEqual(0)
+
+        if (shots) {
+          const slug = route.replace(/^\//, '').replace(/[/:]/g, '_').replace(/[0-9a-f-]{36}/, 'id')
+          await page.screenshot({ path: `${shots}/${slug}--${size.width}.png`, fullPage: true })
+        }
+      }
+    })
+  }
+}
