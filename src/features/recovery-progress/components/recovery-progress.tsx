@@ -120,7 +120,7 @@ export function RecoveryProgress({
         >
           {/* The period's figures beside the chart on a wide screen, above
               it on a narrower one. */}
-          <div className="grid gap-5 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
+          <div className="grid gap-5 xl:grid-cols-[15rem_minmax(0,1fr)] xl:items-start">
           <SummaryRow days={days} summary={summary} logs={logs} doses={doses} />
 
           <div className="min-w-0">
@@ -246,7 +246,7 @@ function SummaryRow({
   return (
     <dl
       aria-label="Summary for this period"
-      className="grid gap-px overflow-hidden rounded-[var(--radius-md)] bg-[var(--color-border)] sm:grid-cols-3 lg:grid-cols-1"
+      className="grid gap-px overflow-hidden rounded-[var(--radius-md)] bg-[var(--color-border)] sm:grid-cols-3 xl:grid-cols-1"
     >
       <Figure
         label="Overall"

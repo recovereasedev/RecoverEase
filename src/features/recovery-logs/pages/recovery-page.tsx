@@ -31,9 +31,10 @@ import { cn } from '@/lib/utils'
  * the existing entry rather than failing, so a patient who wants to add
  * something later in the day simply can.
  *
- * The trend charts (5.11) are the recovery progress panel, full width below
- * the entry and the journal. It replaced the fortnight of mood columns that
- * sat beside them: its mood chart covers the same entries over 7 or 30 days,
+ * Layout (Phase 3): today's entry beside the streak, then the trend charts
+ * (5.11) - the recovery progress panel, full width - then the journal. The
+ * panel replaced the fortnight of mood columns that once sat here: its mood
+ * chart covers the same entries over 7 or 30 days,
  * alongside medication and treatment goals.
  */
 export function RecoveryPage() {

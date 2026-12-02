@@ -1,6 +1,6 @@
 # Phase 3: system-wide layout optimisation and UI cleanup
 
-Status: **draft, awaiting Kean's choice of direction** (2026-12-02).
+Status: **Direction A approved by Kean, 2026-12-02; implemented** on this branch.
 Branch `feat/ui-layout-optimization-phase-3`, worktree
 `.claude/worktrees/ui-layout-phase-3`, from origin/main 75a4f89. Not PR #103.
 
@@ -200,3 +200,21 @@ changed is listed in the final report as intentional.
 
 Exact column ratios, the disclosure labels, and whether Medications' and
 Profile's copy trims are worth it once the layout is seen.
+
+## As built (2026-12-03)
+
+- Between 1024 and 1279px the sidebar leaves too little room for two
+  columns inside a card. The progress panel's summary-beside-chart split
+  overflowed by 58px at 1024px, so it starts at `xl` (1280px). Below that,
+  the summary row sits above the chart. Settings' two-column grid also
+  starts at `xl`.
+- The layout audit now also covers 1280 and 1024px. At 1024 it found a
+  2px overflow in the Clinic Admin's Reports header, which predates this
+  work. It is fixed in `PageHeader` by capping the actions row at the
+  container width, so the buttons wrap.
+- Goals were left out of the summary row. Treatment goals and the roadmap
+  are snapshots rather than figures for the period, and their own views
+  already state them.
+- Medications: the reminder notes are medication-safety instructions,
+  pinned word for word by tests. They were kept verbatim, and the card was
+  moved to a full-width row with its settings beside its notes.

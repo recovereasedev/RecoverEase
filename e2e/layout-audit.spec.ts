@@ -13,6 +13,9 @@ import { RECOVERY_JOURNAL } from './support/recovery-journal'
 const WIDTHS = [
   { name: 'desktop', width: 1440, height: 900 },
   { name: 'laptop', width: 1366, height: 768 },
+  // Where a sidebar and a two-column split meet: small laptops, tablets in landscape.
+  { name: 'small-laptop', width: 1280, height: 800 },
+  { name: 'landscape-tablet', width: 1024, height: 768 },
   { name: 'tablet', width: 768, height: 1024 },
   { name: 'mobile', width: 390, height: 844 },
 ] as const
@@ -63,6 +66,8 @@ const shots = process.env['LAYOUT_SHOTS']
 for (const [role, routes] of Object.entries(ROUTES) as [Role, readonly string[]][]) {
   for (const route of routes) {
     test(`${role} ${route} fits every width`, async ({ page, signInAs }) => {
+      // Six widths, each a fresh load.
+      test.setTimeout(120_000)
       await signInAs(
         role,
         role === 'patient' ? RECOVERY_JOURNAL : {},
