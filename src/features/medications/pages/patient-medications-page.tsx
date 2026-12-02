@@ -567,11 +567,17 @@ export function PatientMedicationsPage() {
               </CardBody>
             </Card>
           </PageSection>
-
-          {/* --- Offline reminders, on the phone's own calendar ------------ */}
-          {patient ? <PhoneReminders patient={patient} /> : null}
         </div>
       </div>
+
+      {/* --- Offline reminders, on the phone's own calendar -------------- */}
+      {/* Full width below the doses (Phase 3): its settings beside its
+          notes, rather than a narrow column twice the height of the page. */}
+      {patient ? (
+        <div className="mt-section lg:mt-8">
+          <PhoneReminders patient={patient} />
+        </div>
+      ) : null}
     </>
   )
 }

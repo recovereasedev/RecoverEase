@@ -213,7 +213,8 @@ describe('the patient', () => {
     expect(await screen.findByText(ENDED)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Book a follow-up' })).toHaveAttribute('href', '/patient/appointments')
     expect(screen.queryByRole('heading', { name: 'Log today' })).not.toBeInTheDocument()
-    expect(await screen.findByText('Walked to the park')).toBeInTheDocument()
+    // The journal stays: its entry, a one-line preview over the full note.
+    expect((await screen.findAllByText('Walked to the park')).length).toBeGreaterThan(0)
   })
 
   it('offers no check-in until it knows the patient’s care', async () => {

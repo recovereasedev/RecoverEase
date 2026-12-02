@@ -134,7 +134,7 @@ export function RecoveryPage() {
       <PageSection
         className="mt-section lg:mt-8"
         title="Your journal"
-        description="Everything you have recorded, most recent first."
+        description="Most recent first."
       >
         <Card className="overflow-hidden">
           <StateView
@@ -227,7 +227,8 @@ function JournalEntry({ log }: { log: RecoveryLog }) {
       <summary className="flex cursor-pointer list-none items-start gap-3 px-4 py-3 hover:bg-surface-sunken/60 sm:px-5 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1">
           {heading}
-          <span className="mt-0.5 block truncate text-sm text-body group-open:hidden">
+          {/* A preview for the eye; the full note below is what is read out. */}
+          <span aria-hidden="true" className="mt-0.5 block truncate text-sm text-body group-open:hidden">
             {log.recovery_log_notes}
           </span>
         </span>

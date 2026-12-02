@@ -70,16 +70,14 @@ async function stubCheckout(page: Page, reply: (body: Record<string, unknown>) =
 }
 
 test.describe('the Super Admin dashboard', () => {
-  test('shows the subscriber cards, the four plans and revenue, on a phone too', async ({ page, signInAs }) => {
+  test('shows the subscriber total, the four plans and revenue, on a phone too', async ({ page, signInAs }) => {
     await signInAs('super_admin', {}, { mfa: { verifiedFactor: true, aal: 'aal2' } })
     await page.goto('/platform')
 
+    // Phase 3: each figure once - the per-plan counts are the plan bars.
     const band = page.getByLabel('Subscriptions and revenue')
-    await expect(band).toContainText('Total subscribers')
-    await expect(band).toContainText('Free subscribers')
-    await expect(band).toContainText('Basic subscribers')
-    await expect(band).toContainText('Premium subscribers')
-    await expect(band).toContainText('Enterprise subscribers')
+    await expect(band).toContainText('Total subscribers4')
+    await expect(band).not.toContainText('Free subscribers')
     await expect(band).toContainText('₱20,997.00')
     await expect(band).toContainText('₱3,498.00 this month')
 
