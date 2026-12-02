@@ -262,6 +262,40 @@ reproduces the old failure under the policy without `frame-src`.
 | Chatbot | With the Edge Function unavailable, the UI says so and keeps the patient's message rather than inventing a reply |
 | Responsive | No horizontal scroll on a phone; bottom bar capped at five items; drawer opens and closes on Escape; tables become cards; touch targets clear 44px |
 
+### Layout audit (opt-in)
+
+`e2e/layout-audit.spec.ts` opens every signed-in route for the four roles
+(33 routes, the doctor's Recovery tab among them). Each route is checked at
+1440, 1366, 1280, 1024, 768 and 390px, against the same stub as the rest of
+the suite.
+
+- **It fails a route on** any horizontal page overflow at any width, or an
+  uncaught script error.
+- **It takes about five minutes,** so the regular suite skips it unless
+  `RUN_LAYOUT_AUDIT=1` is set.
+- **When to run it:** after any change to page layout, the shell or a shared
+  component.
+
+PowerShell:
+
+```powershell
+$env:RUN_LAYOUT_AUDIT = '1'; npx playwright test e2e/layout-audit.spec.ts --project=desktop; Remove-Item Env:RUN_LAYOUT_AUDIT
+```
+
+Bash:
+
+```bash
+RUN_LAYOUT_AUDIT=1 npx playwright test e2e/layout-audit.spec.ts --project=desktop
+```
+
+To keep full-page screenshots of every route at every width, set
+`LAYOUT_SHOTS` to an existing folder outside the repository as well. It
+writes one PNG per route and width, for example `patient_recovery--390.png`.
+
+```powershell
+$env:RUN_LAYOUT_AUDIT = '1'; $env:LAYOUT_SHOTS = "$env:TEMP\layout-shots"; New-Item -ItemType Directory -Force $env:LAYOUT_SHOTS | Out-Null; npx playwright test e2e/layout-audit.spec.ts --project=desktop
+```
+
 ### What the browser suite deliberately does not test
 
 **Authorization.** Supabase endpoints are intercepted and answered by a

@@ -2,13 +2,25 @@ import { expect, IDS, test } from './support/fixtures'
 import { RECOVERY_JOURNAL } from './support/recovery-journal'
 
 /**
- * Every signed-in route, for every role, at the four widths the layout is
- * designed for: nothing on any of them may be wider than the screen.
+ * Every signed-in route, for every role, at the widths the layout is
+ * designed for (1440, 1366, 768 and 390px, plus 1280 and 1024px where the
+ * sidebar meets a two-column split): nothing on any of them may be wider
+ * than the screen, and no page may throw.
+ *
+ * It takes about five minutes, so the regular suite skips it. Run it with
+ * RUN_LAYOUT_AUDIT=1 (docs/testing.md, "Layout audit"):
+ *
+ *   RUN_LAYOUT_AUDIT=1 npx playwright test e2e/layout-audit.spec.ts --project=desktop
  *
  * Set LAYOUT_SHOTS to a folder to also save a full-page screenshot of each,
  * for comparing a layout change before and after. The data is the browser
  * tests' stub (e2e/support), so nothing here reaches a real database.
  */
+
+test.skip(
+  process.env['RUN_LAYOUT_AUDIT'] !== '1',
+  'The layout audit runs only with RUN_LAYOUT_AUDIT=1.',
+)
 
 const WIDTHS = [
   { name: 'desktop', width: 1440, height: 900 },
