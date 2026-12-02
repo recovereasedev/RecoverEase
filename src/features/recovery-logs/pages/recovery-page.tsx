@@ -91,8 +91,8 @@ export function RecoveryPage() {
             <Card>
               <CardHeader
                 title="How are you today?"
+                size="prominent"
                 action={<span className="text-sm text-muted">Optional</span>}
-                className="border-b-0 pb-0"
               />
               <CardBody>
                 {logsQuery.isPending ? (

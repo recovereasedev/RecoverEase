@@ -15,7 +15,11 @@ import { cn } from '@/lib/utils'
  */
 export function HeroCard({ className, children, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
+    // The light island (index.css): inside it the tokens are the light
+    // theme's in both themes, so a white button on the gradient keeps its
+    // royal blue text rather than the dark theme's pale blue.
     <div
+      data-theme-scope="light"
       className={cn(
         'brand-gradient relative isolate overflow-hidden rounded-[var(--radius-hero)] p-6 text-white sm:p-7',
         className,

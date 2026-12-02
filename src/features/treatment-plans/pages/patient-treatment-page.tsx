@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { FormError } from '@/components/feedback/form-error'
 import { PrintOutcomeNotice } from '@/components/feedback/print-outcome-notice'
 import { StateView } from '@/components/feedback/state-view'
+import { RecoveringAtHomeIllustration } from '@/components/illustrations/illustrations'
 import { PageHeader } from '@/components/layout/page-header'
 import { StatusBadge } from '@/components/ui/badge'
 import { ProgressBar } from '@/components/ui/progress'
@@ -169,12 +170,17 @@ export function PatientTreatmentPage() {
         loadingLabel="Loading your treatment plan…"
         empty={
           <Card>
-            <CardBody>
-              <p className="font-medium text-heading">No treatment plan yet</p>
-              <p className="mt-1 text-sm text-muted">
-                When your doctor creates your plan it will appear here, with
-                the goals you are working towards.
-              </p>
+            <CardBody className="flex flex-col items-center text-center sm:flex-row sm:items-center sm:gap-6 sm:text-start">
+              <div className="w-36 shrink-0">
+                <RecoveringAtHomeIllustration />
+              </div>
+              <div>
+                <p className="font-medium text-heading">No treatment plan yet</p>
+                <p className="mt-1 text-sm text-muted">
+                  When your doctor creates your plan it will appear here, with
+                  the goals you are working towards.
+                </p>
+              </div>
             </CardBody>
           </Card>
         }

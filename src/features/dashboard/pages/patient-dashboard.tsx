@@ -241,6 +241,7 @@ export function PatientDashboard() {
             <Card>
               <CardHeader
                 title="Later today"
+                size="prominent"
                 action={
                   <Link to="/patient/medications" className={LINK}>
                     All medications
@@ -398,6 +399,7 @@ export function PatientDashboard() {
           <Card>
             <CardHeader
               title="Upcoming care"
+              size="prominent"
               action={
                 <Link to="/patient/appointments" className={LINK}>
                   All appointments

@@ -14,6 +14,7 @@ import { Link } from 'react-router-dom'
 
 import { FormError } from '@/components/feedback/form-error'
 import { ErrorState, LoadingState, StateView } from '@/components/feedback/state-view'
+import { RecoveryMilestonesIllustration } from '@/components/illustrations/illustrations'
 import { PageHeader } from '@/components/layout/page-header'
 import { StatusBadge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
@@ -171,7 +172,11 @@ export function PatientRoadmapPage() {
             <CareEndedNotice />
           ) : (
           <Card>
-            <CardBody>
+            <CardBody className="flex flex-col items-center text-center sm:flex-row sm:items-center sm:gap-6 sm:text-start">
+              <div className="w-36 shrink-0">
+                <RecoveryMilestonesIllustration />
+              </div>
+              <div>
               <p className="font-medium text-heading">No active treatment plan</p>
               <p className="mt-1 text-sm text-muted">
                 When your doctor sets your plan, its phases and activities appear here. Past plans stay on your{' '}
@@ -180,6 +185,7 @@ export function PatientRoadmapPage() {
                 </Link>{' '}
                 page.
               </p>
+              </div>
             </CardBody>
           </Card>
           )

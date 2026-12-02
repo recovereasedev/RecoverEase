@@ -4,6 +4,7 @@ import { flushSync } from 'react-dom'
 
 import { FormError } from '@/components/feedback/form-error'
 import { EmptyState, StateView } from '@/components/feedback/state-view'
+import { EmptyAppointmentsIllustration } from '@/components/illustrations/illustrations'
 import { PageHeader } from '@/components/layout/page-header'
 import { StatusBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -359,6 +360,7 @@ export function PatientAppointmentsPage() {
       <Card>
         <EmptyState
           icon={CalendarX}
+          illustration={<EmptyAppointmentsIllustration />}
           title="No upcoming appointments"
           description="Book a follow-up when you need to see your doctor again."
         />

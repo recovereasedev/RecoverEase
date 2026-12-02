@@ -1,10 +1,11 @@
 import { addDays, endOfToday, startOfToday, subDays } from 'date-fns'
-import { AlarmClock, Download, Pill, Printer } from 'lucide-react'
+import { AlarmClock, Download, Printer } from 'lucide-react'
 import { useState } from 'react'
 
 import { FormError } from '@/components/feedback/form-error'
 import { PrintOutcomeNotice } from '@/components/feedback/print-outcome-notice'
-import { InlineEmpty, StateView } from '@/components/feedback/state-view'
+import { EmptyState, StateView } from '@/components/feedback/state-view'
+import { EmptyTasksIllustration, MedicineIllustration } from '@/components/illustrations/illustrations'
 import { PageHeader } from '@/components/layout/page-header'
 import { StatusBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -269,7 +270,7 @@ export function PatientMedicationsPage() {
                   {overdueCount > 0 ? (
                     <span className="inline-flex items-center gap-1 font-medium text-warning-800">
                       <AlarmClock className="size-4" aria-hidden="true" />
-                      {overdueCount} overdue
+                      {overdueCount} running late
                     </span>
                   ) : null}
                 </span>
@@ -285,7 +286,11 @@ export function PatientMedicationsPage() {
                 data={todayDoses.data}
                 onRetry={() => void todayDoses.refetch()}
                 empty={
-                  <InlineEmpty icon={Pill}>Nothing due today.</InlineEmpty>
+                  <EmptyState
+                    className="py-6"
+                    illustration={<EmptyTasksIllustration />}
+                    title="Nothing due today."
+                  />
                 }
               >
                 {(todays) => (
@@ -473,7 +478,11 @@ export function PatientMedicationsPage() {
                 data={schedulesQuery.data}
                 onRetry={() => void schedulesQuery.refetch()}
                 empty={
-                  <InlineEmpty>You have no prescriptions on record.</InlineEmpty>
+                  <EmptyState
+                    className="py-6"
+                    illustration={<MedicineIllustration />}
+                    title="You have no prescriptions on record."
+                  />
                 }
               >
                 {(schedules) => (

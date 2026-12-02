@@ -11,6 +11,7 @@ import { useRef, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
 import { EmptyState, StateView } from '@/components/feedback/state-view'
+import { EmptyNotificationsIllustration } from '@/components/illustrations/illustrations'
 import { PageHeader } from '@/components/layout/page-header'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardBody } from '@/components/ui/card'
@@ -117,6 +118,13 @@ export function NotificationsPage() {
               empty={
                 <EmptyState
                   icon={Bell}
+                  // The CEO design (p2): the empty bell on the patient's and
+                  // clinician's screens; the admin consoles keep the glyph.
+                  illustration={
+                    role === 'patient' || role === 'doctor' ? (
+                      <EmptyNotificationsIllustration />
+                    ) : undefined
+                  }
                   title="You are all caught up"
                   description="Reminders about medication and appointments will appear here."
                 />
