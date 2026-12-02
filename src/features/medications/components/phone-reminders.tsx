@@ -97,7 +97,8 @@ export function PhoneReminders({
       description="Your phone's calendar can remind you of each dose, even with no internet and RecoverEase closed."
     >
       <Card>
-        <CardBody className="space-y-4">
+        <CardBody className="grid gap-x-8 gap-y-4 lg:grid-cols-2">
+          <div className="space-y-4">
           <Field label="Remind me">
             <Select
               value={lead}
@@ -141,6 +142,7 @@ export function PhoneReminders({
               Download reminders (.ics)
             </Button>
             <SavedNotice {...(result ? { at: result.at } : {})}>{result?.message}</SavedNotice>
+          </div>
           </div>
 
           <ul className="list-disc space-y-1 pl-5 text-sm text-muted">

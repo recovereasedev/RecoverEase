@@ -251,7 +251,7 @@ reproduces the old failure under the policy without `frame-src`.
 | --- | --- |
 | Public pages | Landing states there is no public sign-up and offers no sign-up link; unknown paths reach the not-found page; the landing page signs in through `/sign-in`, its anchors land clear of the sticky header, each section is revealed once and everything is shown at once under reduced motion, every picture loads, the hero portrait is within its 150KB budget, and nothing scrolls sideways at 360px |
 | Recovery roadmap | The patient's page shows the plan's progress (activities and phase goals only), each phase's state and what is coming up, linked to where each is done; an activity is marked done from the keyboard with one call to the database's function; View Progress Charts lands on the charts with the 7- and 30-day periods and the Roadmap view; 360px without sideways scroll; the doctor's editor shows completions with their dates and adds a phase and an activity and reorders |
-| Recovery progress | The patient's panel below the journal and the clinician's above the recovery log both average the seeded week to 70% on 5 of 7 days; the period and indicator are radio groups driven by the arrow keys; a chart is read a day at a time from the keyboard and announced; the 30-day table has a row a day; 360px with the tooltip held inside the chart; contrast of charts, tooltip, table and goal snapshot in both themes |
+| Recovery progress | The patient's panel between today's entry and the journal and the clinician's above the recovery log both average the seeded week to 70% on 5 of 7 days; the period and indicator are radio groups driven by the arrow keys; a chart is read a day at a time from the keyboard and announced; the 30-day table has a row a day; 360px with the tooltip held inside the chart; contrast of charts, tooltip, table and goal snapshot in both themes |
 | Sign in | Field-level validation; the failure message does not distinguish an unknown address from a wrong password; password reveal; landing on the correct role home |
 | Route guards | Four protected paths redirect a signed-out visitor; a patient on an admin route is sent home; a signed-in user is moved off the landing page |
 | Session | Survives a hard reload without bouncing to sign in; signing out locks the app again |
@@ -261,6 +261,40 @@ reproduces the old failure under the policy without `frame-src`.
 | Administrator | No patient section in navigation; dashboard shows counts and no patient name; audit log shows changed column names and not values; deactivates a doctor; cannot reach a patient screen by URL |
 | Chatbot | With the Edge Function unavailable, the UI says so and keeps the patient's message rather than inventing a reply |
 | Responsive | No horizontal scroll on a phone; bottom bar capped at five items; drawer opens and closes on Escape; tables become cards; touch targets clear 44px |
+
+### Layout audit (opt-in)
+
+`e2e/layout-audit.spec.ts` opens every signed-in route for the four roles
+(33 routes, the doctor's Recovery tab among them). Each route is checked at
+1440, 1366, 1280, 1024, 768 and 390px, against the same stub as the rest of
+the suite.
+
+- **It fails a route on** any horizontal page overflow at any width, or an
+  uncaught script error.
+- **It takes about five minutes,** so the regular suite skips it unless
+  `RUN_LAYOUT_AUDIT=1` is set.
+- **When to run it:** after any change to page layout, the shell or a shared
+  component.
+
+PowerShell:
+
+```powershell
+$env:RUN_LAYOUT_AUDIT = '1'; npx playwright test e2e/layout-audit.spec.ts --project=desktop; Remove-Item Env:RUN_LAYOUT_AUDIT
+```
+
+Bash:
+
+```bash
+RUN_LAYOUT_AUDIT=1 npx playwright test e2e/layout-audit.spec.ts --project=desktop
+```
+
+To keep full-page screenshots of every route at every width, set
+`LAYOUT_SHOTS` to an existing folder outside the repository as well. It
+writes one PNG per route and width, for example `patient_recovery--390.png`.
+
+```powershell
+$env:RUN_LAYOUT_AUDIT = '1'; $env:LAYOUT_SHOTS = "$env:TEMP\layout-shots"; New-Item -ItemType Directory -Force $env:LAYOUT_SHOTS | Out-Null; npx playwright test e2e/layout-audit.spec.ts --project=desktop
+```
 
 ### What the browser suite deliberately does not test
 

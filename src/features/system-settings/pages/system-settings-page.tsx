@@ -149,10 +149,13 @@ export function SystemSettingsPage() {
         <ClinicSubscriptionSection />
       </div>
 
-      <div className="space-y-5">
+      {/* Two short settings to a row from 1280px; the chatbot's
+          instructions, a long text, keep the full width. */}
+      <div className="grid gap-5 xl:grid-cols-2 xl:items-start">
         {forms.map(({ definition, savedValue, updatedAt }) => (
           <Fragment key={definition.key}>
             {definition.key === 'chatbot.system_prompt' ? guidanceChatCard : null}
+            <div className={definition.key === 'chatbot.system_prompt' ? 'xl:col-span-2' : undefined}>
             <SettingForm
               // Remounts with the saved value as its initial state whenever
               // the stored value changes, rather than syncing via an effect.
@@ -174,6 +177,7 @@ export function SystemSettingsPage() {
                 save.mutate({ key: definition.key, value })
               }}
             />
+            </div>
           </Fragment>
         ))}
       </div>

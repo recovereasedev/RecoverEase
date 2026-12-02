@@ -81,8 +81,8 @@ async function renderWith(logs: ReturnType<typeof entries>) {
       <RecoveryPage />
     </QueryClientProvider>,
   )
-  // The journal heading's list appears once the entries have loaded.
-  await screen.findByRole('heading', { name: 'Your progress' })
+  // The streak's heading (Phase 3: beside today's entry).
+  await screen.findByRole('heading', { name: 'Recovery streak' })
 }
 
 /** The streak line, number and words together, as it reads. */

@@ -5,8 +5,6 @@ import { Link } from 'react-router-dom'
 import { StateView } from '@/components/feedback/state-view'
 import { PageHeader } from '@/components/layout/page-header'
 import { buttonVariants } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { PageSection } from '@/components/ui/section-heading'
 import { StatBand } from '@/components/ui/stat-card'
 import { useQueryKeys } from '@/features/auth/use-query-keys'
 import { fetchPlatformOverview } from '@/features/platform/api'
@@ -14,6 +12,7 @@ import { DemoPaymentActivitySection } from '@/features/platform/components/demo-
 import { SubscriptionOverviewSection } from '@/features/platform/components/subscription-overview'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { formatDateTime } from '@/lib/format'
+import { cn } from '@/lib/utils'
 
 /**
  * The console's first page: platform totals - how many clinics, Clinic
@@ -90,40 +89,42 @@ export function PlatformOverviewPage() {
               ]}
             />
 
-            <PageSection
-              className="mt-section max-w-md lg:mt-section-lg"
-              title="Platform announcements"
-              description="Notices for everyone on RecoverEase."
-              action={
-                <Link
-                  to="/platform/announcements"
-                  className={buttonVariants({ variant: 'ghost', size: 'sm' })}
-                >
-                  Announcements
-                  <ArrowRight aria-hidden="true" />
-                </Link>
-              }
+            {/* Announcements in one line rather than a half-width card. */}
+            <section
+              aria-labelledby="platform-announcements-heading"
+              className="mt-section flex flex-wrap items-center gap-x-6 gap-y-2 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-surface px-4 py-3 sm:px-5 lg:mt-8"
             >
-              <Card>
-                <dl className="divide-y divide-[var(--color-border)] px-4 sm:px-5">
-                  {(
-                    [
-                      ['Published', overview.announcements.published],
-                      ['Drafts', overview.announcements.drafts],
-                    ] as const
-                  ).map(([label, value]) => (
-                    <div key={label} className="flex items-baseline justify-between gap-4 py-3">
-                      <dt className="text-sm text-muted">{label}</dt>
-                      <dd className="text-base font-semibold text-heading" data-numeric>
-                        {value}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </Card>
-            </PageSection>
+              <h2
+                id="platform-announcements-heading"
+                className="text-base font-semibold text-heading"
+              >
+                Platform announcements
+              </h2>
+              <dl className="flex flex-wrap gap-x-6 gap-y-1">
+                {(
+                  [
+                    ['Published', overview.announcements.published],
+                    ['Drafts', overview.announcements.drafts],
+                  ] as const
+                ).map(([label, value]) => (
+                  <div key={label} className="flex items-baseline gap-2">
+                    <dt className="text-sm text-muted">{label}</dt>
+                    <dd className="text-base font-semibold text-heading" data-numeric>
+                      {value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <Link
+                to="/platform/announcements"
+                className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'ms-auto')}
+              >
+                Announcements
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            </section>
 
-            <p className="mt-6 text-sm text-muted">
+            <p className="mt-3 text-sm text-muted">
               Counted at{' '}
               <span data-numeric>{formatDateTime(overview.generatedAt)}</span>.
             </p>

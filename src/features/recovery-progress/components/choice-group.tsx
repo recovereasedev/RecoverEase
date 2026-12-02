@@ -17,6 +17,7 @@ export function ChoiceGroup<T extends string | number>({
   value,
   onChange,
   className,
+  wrapOnPhone = false,
 }: {
   /** Names the group for assistive technology. */
   legend: string
@@ -24,6 +25,8 @@ export function ChoiceGroup<T extends string | number>({
   value: T
   onChange: (value: T) => void
   className?: string
+  /** Three to a row on a phone, for more options than fit across one. */
+  wrapOnPhone?: boolean
 }) {
   const name = useId()
 
@@ -32,7 +35,12 @@ export function ChoiceGroup<T extends string | number>({
       <legend className="sr-only">{legend}</legend>
       {/* Equal columns across a phone, so a longer label wraps inside its
           own option instead of pushing the last one onto a row of its own. */}
-      <div className="grid auto-cols-fr grid-flow-col gap-1 rounded-[var(--radius-md)] bg-surface-sunken p-1 sm:inline-grid sm:auto-cols-auto">
+      <div
+        className={cn(
+          'grid gap-1 rounded-[var(--radius-md)] bg-surface-sunken p-1 sm:inline-grid sm:grid-flow-col sm:auto-cols-auto',
+          wrapOnPhone ? 'grid-cols-3 sm:grid-cols-none' : 'auto-cols-fr grid-flow-col',
+        )}
+      >
         {options.map((option) => {
           const isChecked = option.value === value
           return (

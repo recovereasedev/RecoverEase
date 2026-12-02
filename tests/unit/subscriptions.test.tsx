@@ -123,23 +123,23 @@ describe('parseSubscriptionOverview', () => {
 describe('the Super Admin’s subscriptions and revenue', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('shows the six cards, the plans with prices, and revenue', async () => {
+  it('shows the two totals once, the plans with prices and subscribers, and revenue', async () => {
     platform.fetchSubscriptionOverview.mockResolvedValue(parseSubscriptionOverview(RAW))
     renderWith(<SubscriptionOverviewSection />)
 
+    // Phase 3: each figure once. The per-plan subscriber counts are the
+    // plan bars below, not cards of their own.
     const band = await screen.findByLabelText('Subscriptions and revenue')
     for (const [label, value] of [
       ['Total subscribers', '4'],
-      ['Free subscribers', '1'],
-      ['Basic subscribers', '1'],
-      ['Premium subscribers', '1'],
-      ['Enterprise subscribers', '1'],
       ['Total revenue', '₱20,997.00'],
     ]) {
       const term = within(band).getByText(label)
       expect(term.parentElement).toHaveTextContent(value!)
     }
     expect(within(band).getByText('₱3,498.00 this month')).toBeInTheDocument()
+    expect(within(band).queryByText('Free subscribers')).toBeNull()
+    expect(screen.queryByText('Collected, all time')).toBeNull()
 
     const plans = screen.getByRole('list', { name: 'Clinics per plan' })
     expect(within(plans).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
