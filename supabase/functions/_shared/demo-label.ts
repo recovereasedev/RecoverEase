@@ -24,3 +24,26 @@ export function demoRecordsNote(clinicId: string | null | undefined): string | n
   if (clinicId !== LABELLED_CLINIC_ID) return null
   return 'Note: these records belong to a demonstration clinic. Do not present them as verified clinical information.'
 }
+
+/**
+ * The patient's clinic for reading their records, from the doctor on the
+ * conversation proved theirs (never from the request). Null - which keeps
+ * the label in the text - when there is no doctor or the lookup fails or
+ * times out, so demo records are never shown to the model unmarked.
+ */
+export async function clinicForRecords(
+  store: { clinicOfDoctor(docId: string): Promise<string | null> },
+  docId: string | null | undefined,
+): Promise<string | null> {
+  if (!docId) return null
+  try {
+    return (await store.clinicOfDoctor(docId)) ?? null
+  } catch {
+    return null
+  }
+}
+
+/** The rendered records, after the demo note when the clinic has one. */
+export function recordsForInstruction(clinicId: string | null | undefined, rendered: string): string {
+  return [demoRecordsNote(clinicId), rendered].filter(Boolean).join('\n')
+}
