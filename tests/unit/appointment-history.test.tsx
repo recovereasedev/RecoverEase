@@ -132,8 +132,8 @@ describe('the patient’s appointment history', () => {
 
     const rows = history().getAllByRole('listitem')
     expect(rows).toHaveLength(3)
-    expect(rows.map((row) => within(row).getByText(/^(Completed|Cancelled|Missed)$/).textContent))
-      .toEqual(['Completed', 'Cancelled', 'Missed'])
+    expect(rows.map((row) => within(row).getByText(/^(Completed|Cancelled|Not attended)$/).textContent))
+      .toEqual(['Completed', 'Cancelled', 'Not attended'])
   })
 
   it('keeps upcoming visits out of history, and past ones out of upcoming', async () => {

@@ -39,7 +39,7 @@ import { useDocumentTitle } from '@/hooks/use-document-title'
 import { useFocusRecovery } from '@/hooks/use-focus-recovery'
 import { useNow } from '@/hooks/use-now'
 import { formatDate, formatDateTime, formatTime, toDateKey } from '@/lib/format'
-import { appointmentStatus, patientDoseStatus } from '@/lib/status'
+import { patientAppointmentStatus, patientDoseStatus } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
 function greeting(now = new Date()): string {
@@ -425,7 +425,7 @@ export function PatientDashboard() {
                   </p>
                 </div>
                 <StatusBadge
-                  status={appointmentStatus[nextAppointment.appointment_status]}
+                  status={patientAppointmentStatus[nextAppointment.appointment_status]}
                 />
                 {nextAppointment.appointment_status === 'scheduled' ? (
                   <Button

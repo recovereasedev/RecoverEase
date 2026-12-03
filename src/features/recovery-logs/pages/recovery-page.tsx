@@ -153,7 +153,7 @@ export function RecoveryPage() {
         {/* --- Trend charts: module 5.11 --------------------------------- */}
         {/* The Recovery Roadmap's "View Progress Charts" lands here. */}
         <div id="progress-charts" ref={chartsRef} className="min-w-0 scroll-mt-28">
-          <RecoveryProgress patientId={patientId} />
+          <RecoveryProgress patientId={patientId} audience="patient" />
         </div>
       </div>
     </>

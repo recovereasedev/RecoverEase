@@ -85,6 +85,16 @@ export const appointmentStatus: Record<
   },
 }
 
+/**
+ * How an appointment reads on the patient's own screens. The CEO design (p1)
+ * never says "Missed" to a patient, so a no-show reads "Not attended"; the
+ * clinician keeps `appointmentStatus`, and the stored `no_show` is unchanged.
+ */
+export const patientAppointmentStatus: typeof appointmentStatus = {
+  ...appointmentStatus,
+  no_show: { ...appointmentStatus.no_show, label: 'Not attended' },
+}
+
 export const rescheduleRequestStatus: Record<
   Enums<'reschedule_request_status'>,
   StatusDescriptor
@@ -163,6 +173,16 @@ export const treatmentGoalStatus: Record<
     tone: 'warning',
     description: 'The target date passed before this goal was achieved.',
   },
+}
+
+/**
+ * How a goal reads on the patient's own screens: "Target date passed" where
+ * the clinician reads "Missed" (the CEO design, p1). The stored `missed` and
+ * the clinician's `treatmentGoalStatus` are unchanged.
+ */
+export const patientTreatmentGoalStatus: typeof treatmentGoalStatus = {
+  ...treatmentGoalStatus,
+  missed: { ...treatmentGoalStatus.missed, label: 'Target date passed' },
 }
 
 export const medicationLogStatus: Record<

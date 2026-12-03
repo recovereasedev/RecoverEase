@@ -31,7 +31,7 @@ import { useDocumentTitle } from '@/hooks/use-document-title'
 import { useFocusRecovery } from '@/hooks/use-focus-recovery'
 import { formatDateTime, formatRelative } from '@/lib/format'
 import { focusFirstInvalid } from '@/lib/form-focus'
-import { appointmentStatus, rescheduleRequestStatus } from '@/lib/status'
+import { patientAppointmentStatus, rescheduleRequestStatus } from '@/lib/status'
 import { supabase } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 import { useQuery } from '@tanstack/react-query'
@@ -296,7 +296,7 @@ export function PatientAppointmentsPage() {
     const pending = pendingRequestFor(appointment.appointment_id)
     // A request can outlive its appointment (NA-03): it is not awaiting the
     // doctor once the appointment is closed.
-    const closedPhrase = closedAppointmentPhrase(appointment.appointment_status)
+    const closedPhrase = closedAppointmentPhrase(appointment.appointment_status, 'patient')
 
     return (
       <>
@@ -343,7 +343,7 @@ export function PatientAppointmentsPage() {
       <>
         <StatusBadge
           key={appointment.appointment_status}
-          status={appointmentStatus[appointment.appointment_status]}
+          status={patientAppointmentStatus[appointment.appointment_status]}
           className={cn(justAnswered && 'motion-confirm')}
         />
         {pending && isOpen ? (
@@ -495,7 +495,7 @@ export function PatientAppointmentsPage() {
                       }
                       status={
                         <StatusBadge
-                          status={appointmentStatus[appointment.appointment_status]}
+                          status={patientAppointmentStatus[appointment.appointment_status]}
                         />
                       }
                     />

@@ -26,7 +26,7 @@ import { useTreatmentPlans } from '@/features/treatment-plans/hooks'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { useDocumentFile } from '@/lib/documents/use-document-file'
 import { formatDate } from '@/lib/format'
-import { treatmentGoalStatus, treatmentPlanStatusOf } from '@/lib/status'
+import { patientTreatmentGoalStatus, treatmentPlanStatusOf } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
 // The roadmap marker for each goal state. The status badge beside every goal
@@ -267,7 +267,7 @@ export function PatientTreatmentPage() {
                         <ol className="mt-5">
                           {goals.map((goal, index) => {
                             const status =
-                              treatmentGoalStatus[goal.treatment_goal_status]
+                              patientTreatmentGoalStatus[goal.treatment_goal_status]
                             const Icon = status.icon
                             const isLast = index === goals.length - 1
                             const isAchieved =

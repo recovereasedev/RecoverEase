@@ -71,9 +71,12 @@ const MOOD_TICKS: ChartTick[] = MOOD_OPTIONS.map((option) => ({
  */
 export function RecoveryProgress({
   patientId,
+  audience,
   live = false,
 }: {
   patientId: string
+  /** Whose words the panel uses: the patient's, or the clinician's. */
+  audience: 'patient' | 'doctor'
   /** The clinician's copy, which refreshes itself (see `useRecoveryProgress`). */
   live?: boolean
 }) {
@@ -175,6 +178,7 @@ export function RecoveryProgress({
                     <GoalSnapshotView
                       snapshot={goalSnapshot(plans.data ?? [], today)}
                       today={today}
+                      audience={audience}
                     />
                   )}
                 </section>

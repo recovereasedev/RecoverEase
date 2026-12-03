@@ -472,7 +472,7 @@ export function DoctorPatientDetailPage() {
                   tab is open (`live`), as the patient may be logging. */}
               {tab === 'recovery' ? (
                 <div className="space-y-section">
-                  <RecoveryProgress patientId={patientId} live />
+                  <RecoveryProgress patientId={patientId} audience="doctor" live />
                   <Card>
                     <CardHeader
                       title="Recovery log"

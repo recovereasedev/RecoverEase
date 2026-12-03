@@ -35,7 +35,7 @@ import { useTreatmentPlans } from '@/features/treatment-plans/hooks'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { useNow } from '@/hooks/use-now'
 import { formatDate } from '@/lib/format'
-import { treatmentGoalStatus } from '@/lib/status'
+import { patientTreatmentGoalStatus } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
 import type { RecoveryActivity } from '../api'
@@ -438,7 +438,7 @@ function GoalsCard({ plan, roadmap }: { plan: PlanWithGoals; roadmap: PlanRoadma
                       {phaseOf.has(goal.treatment_goal_id) ? ` · Phase ${phaseOf.get(goal.treatment_goal_id)}` : ''}
                     </p>
                   </div>
-                  <StatusBadge status={treatmentGoalStatus[goal.treatment_goal_status]} className="shrink-0" />
+                  <StatusBadge status={patientTreatmentGoalStatus[goal.treatment_goal_status]} className="shrink-0" />
                 </li>
               ))}
             </ul>

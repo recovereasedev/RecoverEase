@@ -227,7 +227,7 @@ describe('NA-03 a request whose appointment is closed', () => {
   it.each([
     ['cancelled', 'was cancelled'],
     ['completed', 'has been completed'],
-    ['no_show', 'was marked as a no-show'],
+    ['no_show', 'was not attended'],
   ])('is not shown as awaiting the doctor when the appointment %s', async (status, phrase) => {
     api.fetchAppointments.mockResolvedValue([appointment('a-1', status, 5)])
     requests.data = [pendingRequest('a-1')]

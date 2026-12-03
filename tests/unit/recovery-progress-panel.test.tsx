@@ -163,7 +163,7 @@ function renderPanel({
 }: { live?: boolean; client?: QueryClient } = {}) {
   render(
     <QueryClientProvider client={client}>
-      <RecoveryProgress patientId="p-alice" live={live} />
+      <RecoveryProgress patientId="p-alice" audience={live ? 'doctor' : 'patient'} live={live} />
     </QueryClientProvider>,
   )
   return client

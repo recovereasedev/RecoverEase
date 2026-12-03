@@ -42,7 +42,7 @@ import {
   WARNING,
   WIDTH,
 } from '@/lib/documents/sheet'
-import { treatmentGoalStatus, treatmentPlanStatusOf } from '@/lib/status'
+import { patientTreatmentGoalStatus, treatmentPlanStatusOf } from '@/lib/status'
 
 /**
  * Module 3.5, "Download Treatment Plan as PDF" - and what Print prints.
@@ -240,7 +240,8 @@ function drawGoals(sheet: Sheet, plan: PlanWithGoals) {
           : 'No target date',
       },
       {
-        text: treatmentGoalStatus[goal.treatment_goal_status].label,
+        // The patient downloads this from their own treatment page: their words.
+        text: patientTreatmentGoalStatus[goal.treatment_goal_status].label,
         bold: true,
         color: GOAL_COLOUR[goal.treatment_goal_status],
       },
