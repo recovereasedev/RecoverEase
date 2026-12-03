@@ -362,7 +362,6 @@ export function PatientAppointmentsPage() {
           icon={CalendarX}
           illustration={<EmptyAppointmentsIllustration />}
           title="No upcoming appointments"
-          description="Book a follow-up when you need to see your doctor again."
         />
       </Card>
     </PageSection>
@@ -376,7 +375,6 @@ export function PatientAppointmentsPage() {
       <div ref={focusRecovery}>
         <PageHeader
           title="Appointments"
-          description="Your upcoming visits and your appointment history."
           actions={
             <Button className="max-sm:w-full" onClick={openBooking}>
               <CalendarPlus aria-hidden="true" />
@@ -445,7 +443,6 @@ export function PatientAppointmentsPage() {
                   {later.length > 0 ? (
                     <PageSection
                       title="Later"
-                      description="The rest of your booked visits."
                     >
                       <Card className="overflow-hidden">
                         <ListRows>
@@ -476,7 +473,7 @@ export function PatientAppointmentsPage() {
           </StateView>
 
           {/* --- History — module 6.7 -------------------------------------- */}
-          <PageSection title="History" description="Visits already behind you.">
+          <PageSection title="History">
             <Card className="overflow-hidden">
               {past.length === 0 ? (
                 <p className="px-4 py-8 text-center text-sm text-muted sm:px-5">

@@ -140,11 +140,6 @@ export function ConsultationFlow({
             title={
               plan && isEditingPlan ? 'Edit treatment plan' : 'Treatment plan'
             }
-            description={
-              plan && isEditingPlan
-                ? undefined
-                : 'What this course of recovery is working towards.'
-            }
           />
           <CardBody>
             <TreatmentPlanForm
@@ -228,7 +223,6 @@ export function ConsultationFlow({
         <Card>
           <CardHeader
             title="Medication"
-            description="Issue the prescription and set when each dose is taken."
           />
           <CardBody className="space-y-5">
             {schedules.length > 0 ? (

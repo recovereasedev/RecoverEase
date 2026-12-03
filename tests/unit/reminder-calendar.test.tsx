@@ -334,16 +334,6 @@ describe('reminders on the patient’s phone', () => {
     }
   })
 
-  it('says a file downloaded earlier is its own copy, to be removed by hand', () => {
-    render(<PhoneReminders patient={ALICE} />)
-    expect(
-      screen.getByText(/A medicine your doctor has turned reminders off for is left out of a new file/),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText(/A file you downloaded before is a separate copy.*delete them from your calendar yourself/),
-    ).toBeInTheDocument()
-  })
-
   it('says so when the doses could not be read - offline, as no connection', async () => {
     api.doses.mockRejectedValueOnce(new Error('Failed to fetch'))
     render(<PhoneReminders patient={ALICE} />)
@@ -355,12 +345,9 @@ describe('reminders on the patient’s phone', () => {
     expect(await screen.findByText('The reminders were not downloaded')).toBeInTheDocument()
   })
 
-  it('says what the file does not do, and offers no pretend switch', () => {
+  it('offers the download and the names choice, and no pretend switch', () => {
     render(<PhoneReminders patient={ALICE} />)
-    expect(
-      screen.getByText(/do not change by themselves/),
-    ).toBeInTheDocument()
-    expect(screen.getByText(/Mark each dose as taken here/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Download reminders (.ics)' })).toBeInTheDocument()
     expect(screen.queryByRole('switch')).not.toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: /^Show medicine names/ })).toBeChecked()
   })

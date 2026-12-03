@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useParams, useSearchParams } from 'react-router-dom'
 
+import { ClinicText, useDisplayText } from '@/features/auth/display-text'
 import { FormError } from '@/components/feedback/form-error'
 import { PrintOutcomeNotice } from '@/components/feedback/print-outcome-notice'
 import { StateView } from '@/components/feedback/state-view'
@@ -136,6 +137,7 @@ const TABS = [
  * past four other sections.
  */
 export function DoctorPatientDetailPage() {
+  const display = useDisplayText()
   const queryKeys = useQueryKeys()
   useDocumentTitle('Patient Record')
   const { patientId = '' } = useParams()
@@ -265,6 +267,7 @@ export function DoctorPatientDetailPage() {
         clinicName,
         schedules,
         generatedAt: new Date(),
+        display,
       })
     }
   }
@@ -424,7 +427,6 @@ export function DoctorPatientDetailPage() {
                     <Card>
                       <CardHeader
                         title="Recovery trend"
-                        description="How the patient rated each day."
                       />
                       <CardBody>
                         <MoodTrend logs={logsQuery.data ?? []} />
@@ -476,7 +478,6 @@ export function DoctorPatientDetailPage() {
                   <Card>
                     <CardHeader
                       title="Recovery log"
-                      description="Entries the patient has recorded."
                     />
                     <CardBody className="p-0">
                       <StateView
@@ -512,7 +513,7 @@ export function DoctorPatientDetailPage() {
                                 </div>
                                 {log.recovery_log_notes ? (
                                   <p className="mt-1.5 whitespace-pre-wrap text-sm leading-relaxed text-body">
-                                    {log.recovery_log_notes}
+                                    <ClinicText>{log.recovery_log_notes}</ClinicText>
                                   </p>
                                 ) : (
                                   <p className="mt-1.5 text-sm italic text-muted">
@@ -558,7 +559,6 @@ export function DoctorPatientDetailPage() {
                     <Card>
                       <CardHeader
                         title="Treatment plan"
-                        description="Nothing has been planned for this patient yet."
                       />
                       <CardBody>
                         {isCreatingPlan ? (
@@ -679,7 +679,7 @@ export function DoctorPatientDetailPage() {
 
                               {plan.treatment_plan_description ? (
                                 <p className="mb-4 whitespace-pre-wrap leading-relaxed text-body">
-                                  {plan.treatment_plan_description}
+                                  <ClinicText>{plan.treatment_plan_description}</ClinicText>
                                 </p>
                               ) : null}
 
@@ -804,7 +804,6 @@ export function DoctorPatientDetailPage() {
                 <Card>
                   <CardHeader
                     title="Prescriptions and schedules"
-                    description="What this patient has been prescribed."
                     action={
                       // QA 9/12: printing belongs here, as the patient's
                       // prescription. Reports prints the rest of the record.
@@ -926,7 +925,7 @@ export function DoctorPatientDetailPage() {
                                       carries. Paper only (QA 9/12). */}
                                   {schedule.prescription?.prescription_notes ? (
                                     <p className="mt-1.5 hidden whitespace-pre-wrap text-sm leading-relaxed text-body print:block">
-                                      {schedule.prescription.prescription_notes}
+                                      <ClinicText>{schedule.prescription.prescription_notes}</ClinicText>
                                     </p>
                                   ) : null}
                                 </div>
@@ -1094,7 +1093,7 @@ export function DoctorPatientDetailPage() {
                                   )}
                                 </p>
                                 <p className="mt-1 whitespace-pre-wrap leading-relaxed text-body">
-                                  {note.doctor_note_text}
+                                  <ClinicText>{note.doctor_note_text}</ClinicText>
                                 </p>
                               </li>
                             ))}

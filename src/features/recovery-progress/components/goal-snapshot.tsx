@@ -12,16 +12,13 @@ const STATUS_ORDER: TreatmentGoalStatus[] = ['achieved', 'in_progress', 'pending
  *
  * Not a chart, and not over the selected period: a goal stores its status
  * but not the day it reached it, so a line of goals achieved by date would be
- * made up. This says so on screen, beside the numbers, so the snapshot is
- * never read as part of the 7 or 30 days above it.
+ * made up.
  */
 export function GoalSnapshotView({
   snapshot,
-  today,
   audience,
 }: {
   snapshot: GoalSnapshot
-  today: string
   /** The patient reads "Target date passed" where the doctor reads "Missed". */
   audience: 'patient' | 'doctor'
 }) {
@@ -60,11 +57,6 @@ export function GoalSnapshotView({
         valueText={`${snapshot.achieved} of ${snapshot.total} ${goalWord} achieved`}
         className="mt-3 max-w-md"
       />
-      <p className="mt-3 text-sm text-muted">
-        As of today, {formatDate(today)}. Goals record their current status but
-        not the day it changed, so this does not follow the 7 or 30 days above
-        and is not part of the overall score.
-      </p>
 
       <ul className="mt-4 grid gap-2 sm:grid-cols-2">
         {STATUS_ORDER.map((status) => {

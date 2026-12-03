@@ -134,7 +134,7 @@ export function DemoActivity({
         ]}
       />
 
-      <PageSection className="mt-section" title="Transactions" description="Newest first. Times are your device’s; dates filter in Philippine time.">
+      <PageSection className="mt-section" title="Transactions">
         <Card className="p-4 sm:p-5">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5" role="group" aria-label="Filter transactions">
             <Field label="Clinic">
@@ -225,7 +225,7 @@ export function DemoActivity({
             </nav>
           ) : null}
           <p className="mt-4 text-xs text-muted">
-            Updated <span data-numeric>{formatDateTime(activity.generatedAt)}</span>. Refreshes every few seconds.
+            Updated <span data-numeric>{formatDateTime(activity.generatedAt)}</span>.
           </p>
         </Card>
       </PageSection>

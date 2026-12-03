@@ -109,13 +109,7 @@ export function PlatformAuditPage() {
     <>
       <PageHeader
         title="Platform audit log"
-        description="Changes to clinics, Clinic Admin and Super Admin accounts, and platform announcements."
       />
-
-      <Notice tone="info" className="mb-4">
-        Only platform changes are here. Nothing from inside a clinic - its
-        patients, their care, or its own settings - appears in this log.
-      </Notice>
 
       <StateView
         isPending={auditQuery.isPending}
@@ -130,7 +124,6 @@ export function PlatformAuditPage() {
             <EmptyState
               icon={ScrollText}
               title="No platform changes yet"
-              description="Creating a clinic, adding a Clinic Admin or publishing a platform announcement is recorded here."
             />
           </Card>
         }

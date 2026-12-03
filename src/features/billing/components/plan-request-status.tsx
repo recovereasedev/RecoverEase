@@ -49,10 +49,6 @@ export function PlanRequestStatus({
         ) : null}
         {request.status === 'pending' ? (
           <>
-            <p className="mt-2 text-sm text-muted">
-              The Super Admin reviews your request. Nothing is charged, and your plan does not change until it is
-              approved.
-            </p>
             <Button
               className="mt-3"
               size="sm"

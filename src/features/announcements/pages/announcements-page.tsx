@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Megaphone } from 'lucide-react'
 
+import { ClinicText } from '@/features/auth/display-text'
 import { EmptyState, StateView } from '@/components/feedback/state-view'
 import { PageHeader } from '@/components/layout/page-header'
 import { Card } from '@/components/ui/card'
@@ -44,7 +45,6 @@ export function AnnouncementsPage() {
     <>
       <PageHeader
         title="Announcements"
-        description="Notices from your clinic, your doctor and RecoverEase."
       />
 
       <StateView
@@ -57,7 +57,6 @@ export function AnnouncementsPage() {
             <EmptyState
               icon={Megaphone}
               title="No announcements"
-              description="Notices from your clinic, your doctor and RecoverEase will appear here."
             />
           </Card>
         }
@@ -100,7 +99,7 @@ export function AnnouncementsPage() {
                       {/* A measure, not a column width: a notice set across a
                           1000px card is a line nobody reads twice. */}
                       <p className="mt-3 max-w-prose whitespace-pre-wrap text-pretty leading-relaxed text-body">
-                        {announcement.announcement_content}
+                        <ClinicText>{announcement.announcement_content}</ClinicText>
                       </p>
                     </article>
                   </li>

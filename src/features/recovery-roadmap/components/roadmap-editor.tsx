@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Archive, ArrowDown, ArrowUp, CalendarClock, Check, CircleDashed, ListPlus, Pencil, RotateCcw } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 
+import { ClinicText } from '@/features/auth/display-text'
 import { FormError } from '@/components/feedback/form-error'
 import { ErrorState, LoadingState } from '@/components/feedback/state-view'
 import { StatusBadge } from '@/components/ui/badge'
@@ -117,9 +118,7 @@ export function RoadmapEditor({ patientId, plan }: { patientId: string; plan: Pl
         />
       ) : null}
       <p className="text-xs text-muted">
-        Phases are set out automatically: Initial Recovery, one phase for each goal, then Follow-up and Assessment.
-        Progress counts the activities the patient marks done and the goals they achieve; doses, appointments and
-        check-ins are not counted. A finished roadmap does not complete the plan or discharge the patient.
+        A finished roadmap does not complete the plan or discharge the patient.
       </p>
 
       {failed ? <FormError error={failed.error} title="The roadmap was not changed" /> : null}
@@ -277,7 +276,7 @@ function PhaseEditor({
         </p>
         <PhaseSubject item={item} followUp={followUp} zone={zone} audience="doctor" />
         {phase.recovery_phase_description ? (
-          <p className="mt-1 whitespace-pre-wrap text-sm text-body">{phase.recovery_phase_description}</p>
+          <p className="mt-1 whitespace-pre-wrap text-sm text-body"><ClinicText>{phase.recovery_phase_description}</ClinicText></p>
         ) : null}
         {item.kind === 'follow_up' ? (
           <FollowUpPicker
@@ -434,7 +433,7 @@ function ActivityRow({
         <div className="min-w-0">
           <p className="text-body">{name}</p>
           {activity.recovery_activity_description ? (
-            <p className="mt-0.5 whitespace-pre-wrap text-sm text-muted">{activity.recovery_activity_description}</p>
+            <p className="mt-0.5 whitespace-pre-wrap text-sm text-muted"><ClinicText>{activity.recovery_activity_description}</ClinicText></p>
           ) : null}
           <p className={cn('mt-0.5 text-sm', done ? 'text-success-700' : 'text-muted')} data-numeric>
             {done

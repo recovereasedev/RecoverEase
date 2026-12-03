@@ -7,6 +7,7 @@ import {
   LoadingState,
   StateView,
 } from '@/components/feedback/state-view'
+import { ClinicText } from '@/features/auth/display-text'
 import { PageHeader } from '@/components/layout/page-header'
 import { StatusBadge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
@@ -105,17 +106,11 @@ export function DoctorDashboard() {
           {/* --- Needs attention — modules 8.2, 6.3, 6.4 ------------------ */}
           <PageSection
             title="Needs attention"
-            description={
-              nothingWaiting
-                ? undefined
-                : 'Waiting on your decision or your review.'
-            }
           >
             <Card variant="elevated" className="overflow-hidden">
               {nothingWaiting ? (
                 <InlineEmpty icon={Inbox}>
-                  Nothing needs your attention right now. Flagged
-                  conversations and reschedule requests appear here.
+                  Nothing needs your attention right now.
                 </InlineEmpty>
               ) : null}
 
@@ -240,7 +235,7 @@ export function DoctorDashboard() {
                             >
                               {request.reschedule_request_reason ? (
                                 <p className="mb-3 rounded-[var(--radius-md)] bg-surface-sunken px-3 py-2 text-sm leading-relaxed text-body">
-                                  “{request.reschedule_request_reason}”
+                                  “<ClinicText>{request.reschedule_request_reason}</ClinicText>”
                                 </p>
                               ) : null}
                               <RescheduleRequestDecision

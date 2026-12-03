@@ -102,13 +102,6 @@ describe('the doctor’s appointment reminder setting', () => {
     expect(reminderBox()).toBeChecked()
   })
 
-  it('says the patients are still reminded', () => {
-    renderPage()
-    expect(section()).toHaveTextContent(
-      'Turning this off stops that notification only. Your appointments still appear in RecoverEase, and your patients are still reminded.',
-    )
-  })
-
   it('saves it turned off, for this doctor, alone, and says so', async () => {
     renderPage()
 

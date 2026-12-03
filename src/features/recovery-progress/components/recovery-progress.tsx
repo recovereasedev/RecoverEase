@@ -1,4 +1,4 @@
-import { AlertTriangle, ChevronDown, Table2 } from 'lucide-react'
+import { AlertTriangle, Table2 } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 
 import { LoadingState, describeError } from '@/components/feedback/state-view'
@@ -177,7 +177,6 @@ export function RecoveryProgress({
                   ) : (
                     <GoalSnapshotView
                       snapshot={goalSnapshot(plans.data ?? [], today)}
-                      today={today}
                       audience={audience}
                     />
                   )}
@@ -197,7 +196,6 @@ export function RecoveryProgress({
               <Table2 aria-hidden="true" />
               {isTableOpen ? 'Hide the data table' : 'Show the data table'}
             </Button>
-            <MethodNotes audience={audience} />
           </div>
           <div id={tableId} hidden={!isTableOpen}>
             {isTableOpen ? (
@@ -385,10 +383,6 @@ function OverallChart({
               onRetry={() => void query.refetch()}
             />
           ))}
-          <p className="text-sm text-muted">
-            The overall score needs both, so it is not shown rather than
-            worked out from one.
-          </p>
         </div>
       ) : !isReady ? (
         <ChartLoading label="Loading recovery progress…" />
@@ -502,38 +496,6 @@ function MedicationChart({
         />
       )}
     </section>
-  )
-}
-
-/** How the figures are worked out: the arithmetic, not a warning, so it folds away. */
-function MethodNotes({ audience }: { audience: 'patient' | 'doctor' }) {
-  return (
-    <details className="group min-w-0 flex-1 basis-64 text-sm">
-      <summary className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] font-medium text-brand-700 hover:underline">
-        <ChevronDown
-          className="size-4 transition-transform duration-[var(--duration-fast)] group-open:rotate-180"
-          aria-hidden="true"
-        />
-        How is this calculated?
-      </summary>
-      <div className="mt-2 max-w-prose space-y-2 text-xs text-muted">
-        <p>
-          <span className="font-medium text-body">Overall.</span> Each day is
-          the average of what was recorded that day: the mood rating on a
-          0–100% scale (1 is 0%, 3 is 50%, 5 is 100%) and the share of
-          resolved doses taken. A day with neither is left blank, never
-          counted as zero, and the headline is the average of the days shown.
-          Treatment goals are shown separately, as they stand today.
-        </p>
-        <p>
-          <span className="font-medium text-body">Medication.</span> Each bar
-          is one day: doses taken ÷ (taken + {NOT_TAKEN_WORD[audience]} + skipped). Doses not yet
-          recorded are left out, and a small ring marks a day with no
-          resolved dose. The headline counts every resolved dose in the
-          period, so it can differ slightly from the average of the bars.
-        </p>
-      </div>
-    </details>
   )
 }
 

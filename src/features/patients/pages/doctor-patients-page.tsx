@@ -67,7 +67,6 @@ export function DoctorPatientsPage() {
     <>
       <PageHeader
         title="Patients"
-        description="Everyone assigned to your care."
         actions={
           <Button
             className="max-sm:w-full"

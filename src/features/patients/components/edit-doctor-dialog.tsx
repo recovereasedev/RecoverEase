@@ -210,7 +210,6 @@ export function EditDoctorDialog({
 
         <Field
           label="Specialisation"
-          description="Shown to their patients so they know who is treating them."
         >
           <Input
             value={specialization}

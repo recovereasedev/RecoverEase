@@ -586,7 +586,7 @@ describe('the progress panel’s roadmap view', () => {
     expect(screen.getByText('Monitor energy levels')).toBeInTheDocument()
     expect(screen.queryByText('Attend initial consultation')).not.toBeInTheDocument()
     expect(screen.getByText(/goal, achieved 3 November/)).toBeInTheDocument()
-    expect(screen.getByText(/How this is counted/)).toBeInTheDocument()
+    expect(screen.queryByText(/How this is counted/)).not.toBeInTheDocument()
     expect(api.goalEvents.mock.calls[0]![0]).toEqual(['g-early', 'g-walk', 'g-stairs'])
   })
 })

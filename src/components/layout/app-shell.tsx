@@ -13,6 +13,7 @@ import { BrandLockup, BrandWordmark } from '@/components/layout/brand'
 import { ThemeControl } from '@/components/layout/theme-control'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/auth-context'
+import { DisplayTextProvider } from '@/features/auth/display-text'
 import { useQueryKeys } from '@/features/auth/use-query-keys'
 import { EnterpriseUnreadBadge } from '@/features/billing/components/enterprise-unread-badge'
 import { PlanRequestsUnreadBadge } from '@/features/platform/components/plan-requests-unread-badge'
@@ -476,7 +477,9 @@ export function AppShell() {
           // lengths stay readable on an ultra-wide monitor.
           className="content-width px-4 pb-24 pt-6 sm:px-6 md:pb-10 lg:px-8 lg:pt-8 print:max-w-none! print:p-0!"
         >
-          <Outlet />
+          <DisplayTextProvider>
+            <Outlet />
+          </DisplayTextProvider>
         </main>
       </div>
 

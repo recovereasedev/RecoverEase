@@ -145,7 +145,6 @@ export function PlatformAnnouncementsPage() {
       <div ref={focusRecovery}>
         <PageHeader
           title="Platform announcements"
-          description="Notices from RecoverEase to everyone signed in, in every clinic. A draft is seen by no one until you publish it."
           actions={
             <Button
               className="max-sm:w-full"
@@ -167,7 +166,6 @@ export function PlatformAnnouncementsPage() {
               <EmptyState
                 icon={Megaphone}
                 title="No platform announcements yet"
-                description="Write one to tell every clinic about the platform itself - planned maintenance, say."
               />
             </Card>
           }

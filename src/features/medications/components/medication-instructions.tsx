@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { ClinicText } from '@/features/auth/display-text'
 import { FormError } from '@/components/feedback/form-error'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
@@ -71,7 +72,7 @@ export function MedicineInstructions({
     <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] px-3 py-2">
       <p className="text-xs font-medium text-muted">Instructions</p>
       <p className="mt-0.5 whitespace-pre-wrap break-words text-sm leading-relaxed text-heading">
-        {text}
+        <ClinicText>{text}</ClinicText>
       </p>
     </div>
   )

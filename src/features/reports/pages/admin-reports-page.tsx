@@ -127,7 +127,6 @@ export function AdminReportsPage() {
         // it was printed.
         className="print:hidden"
         title="Reports"
-        description="System-wide reporting."
         actions={
           <>
             {/* Controls, so on screen only: the printout is the report. */}
@@ -274,7 +273,6 @@ export function AdminReportsPage() {
         {/* --- Recently generated — module 9.5 ---------------------------- */}
         <PageSection
           title="Recently generated reports"
-          description="Each report generated: who generated it, and when. A report keeps the figures it was generated with, so it can be downloaded again exactly as it was. Reports generated before this was added did not keep theirs."
         >
           <Card className="print:rounded-none print:border-0 print:bg-transparent">
             {/* `sm:p-5` survives `p-0` here. On paper that padding would

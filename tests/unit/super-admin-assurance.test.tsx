@@ -565,7 +565,6 @@ describe('a lost authenticator', () => {
     await user.click(within(help).getByText('Lost your authenticator app?'))
 
     expect(help).toHaveAttribute('open')
-    expect(help).toHaveTextContent('There is no way to skip this step')
     expect(help).toHaveTextContent('Contact the RecoverEase platform owner')
     expect(help).toHaveTextContent('they remove your old authenticator')
 

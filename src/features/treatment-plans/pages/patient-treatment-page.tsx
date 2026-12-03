@@ -1,6 +1,7 @@
 import { CalendarDays, Download, Printer, Route } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
+import { ClinicText, useDisplayText } from '@/features/auth/display-text'
 import { FormError } from '@/components/feedback/form-error'
 import { PrintOutcomeNotice } from '@/components/feedback/print-outcome-notice'
 import { StateView } from '@/components/feedback/state-view'
@@ -57,6 +58,7 @@ const MARKER: Record<TreatmentGoalStatus, string> = {
  * every goal still states its target date and its status in words.
  */
 export function PatientTreatmentPage() {
+  const display = useDisplayText()
   useDocumentTitle('Treatment Plan')
   const user = useCurrentUser()
   const patientId =
@@ -87,6 +89,7 @@ export function PatientTreatmentPage() {
         clinicName,
         plans,
         generatedAt: new Date(),
+        display,
       })
     }
   }
@@ -103,7 +106,6 @@ export function PatientTreatmentPage() {
     <>
       <PageHeader
         title="Treatment plan"
-        description="The programme your doctor has set, and the goals along the way."
         actions={
           <>
             {/* The plan as phases and activities (migration 45). */}
@@ -176,10 +178,6 @@ export function PatientTreatmentPage() {
               </div>
               <div>
                 <p className="font-medium text-heading">No treatment plan yet</p>
-                <p className="mt-1 text-sm text-muted">
-                  When your doctor creates your plan it will appear here, with
-                  the goals you are working towards.
-                </p>
               </div>
             </CardBody>
           </Card>
@@ -227,7 +225,7 @@ export function PatientTreatmentPage() {
 
                       {plan.treatment_plan_description ? (
                         <p className="whitespace-pre-wrap leading-relaxed text-body">
-                          {plan.treatment_plan_description}
+                          <ClinicText>{plan.treatment_plan_description}</ClinicText>
                         </p>
                       ) : null}
 
@@ -261,9 +259,6 @@ export function PatientTreatmentPage() {
                       </p>
                     ) : (
                       <>
-                        <p className="mt-0.5 text-sm text-muted">
-                          In the order they are due.
-                        </p>
                         <ol className="mt-5">
                           {goals.map((goal, index) => {
                             const status =

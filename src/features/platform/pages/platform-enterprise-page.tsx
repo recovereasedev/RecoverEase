@@ -69,7 +69,6 @@ export function PlatformEnterprisePage() {
               <EmptyState
                 icon={Inbox}
                 title="No Enterprise requests yet"
-                description="When a Clinic Admin uses Contact us on the Enterprise plan, the request appears here."
               />
             </Card>
           ) : (

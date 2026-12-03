@@ -303,7 +303,6 @@ export function RegisterAccountDialog({
           <>
             <Field
               label="Licence number"
-              description="Must be unique. The database rejects a duplicate."
               required
               error={problems.licenseNo}
             >

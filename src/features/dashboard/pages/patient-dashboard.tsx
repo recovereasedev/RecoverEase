@@ -227,11 +227,7 @@ export function PatientDashboard() {
                     ? 'No doses scheduled today'
                     : 'Nothing due right now'
                 }
-                description={
-                  doses.length === 0
-                    ? 'When your doctor sets a medication schedule, the doses will appear here.'
-                    : 'Every dose for today has been recorded.'
-                }
+                {...(doses.length === 0 ? {} : { description: 'Every dose for today has been recorded.' })}
               />
             </Card>
           )}

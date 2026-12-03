@@ -42,17 +42,6 @@ const TYPE_ICON: Record<NotificationType, LucideIcon> = {
   general: Bell,
 }
 
-/**
- * What this page holds, in the reader's own terms. The same page is mounted in
- * all three portals - /patient, /doctor and /admin - and "about your care" is
- * only true for a patient. Read from the route, which is where the portal is
- * already decided.
- */
-const DESCRIPTION: Record<ClinicRole, string> = {
-  patient: 'Reminders and updates about your care.',
-  doctor: 'Alerts and updates about your patients.',
-  admin: 'Updates about the system.',
-}
 
 /** Module 7.3 "View Notifications and Reminders". */
 export function NotificationsPage() {
@@ -90,7 +79,6 @@ export function NotificationsPage() {
     <div ref={focusRecovery}>
       <PageHeader
         title="Notifications"
-        description={DESCRIPTION[role]}
         actions={
           unreadCount > 0 ? (
             <Button
@@ -126,7 +114,6 @@ export function NotificationsPage() {
                     ) : undefined
                   }
                   title="You are all caught up"
-                  description="Reminders about medication and appointments will appear here."
                 />
               }
             >

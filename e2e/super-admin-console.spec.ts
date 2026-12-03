@@ -86,7 +86,7 @@ test.describe('the authenticator step', () => {
 
     // A lost authenticator has a way out, and no way round.
     await page.getByText('Lost your authenticator app?').click()
-    await expect(page.getByText('There is no way to skip this step')).toBeVisible()
+    await expect(page.getByText(/Contact the RecoverEase platform owner/)).toBeVisible()
 
     await code.fill('999999')
     await code.press('Enter')

@@ -157,7 +157,7 @@ test.describe('the patient’s Recovery Roadmap', () => {
     await panel.getByRole('radio', { name: '7 days' }).focus()
     await page.keyboard.press('ArrowRight')
     await expect(panel.getByRole('radio', { name: '30 days' })).toBeChecked()
-    await expect(panel.getByText(/How this is counted/)).toBeVisible()
+    await expect(panel.getByText(/How this is counted/)).toHaveCount(0)
   })
 
   test('fits a 360px phone, phases stacked, nothing running off it', async ({ page, signInAs }) => {

@@ -87,7 +87,6 @@ export function PlatformPlanRequestsPage() {
               <EmptyState
                 icon={ClipboardCheck}
                 title="No plan requests yet"
-                description="When a Clinic Admin requests Basic or Premium from their Settings, the request appears here."
               />
             </Card>
           ) : (

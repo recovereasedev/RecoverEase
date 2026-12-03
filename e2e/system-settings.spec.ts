@@ -101,9 +101,8 @@ test.describe('medication reminder lead time (plan section 5)', () => {
     const lead = page.getByLabel('Medication reminder lead time (minutes)', { exact: true })
     const form = page.locator('form').filter({ has: lead })
 
-    // Never set: empty, and the page says what that means.
+    // Never set: empty, with the default as its placeholder.
     await expect(lead).toHaveValue('')
-    await expect(page.getByText(/Ten minutes until it is set\./)).toBeVisible()
 
     // One the job does not use is refused, with the reason, and not sent.
     for (const value of ['7', '60', 'ten']) {

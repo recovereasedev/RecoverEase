@@ -46,7 +46,6 @@ export function PlatformOverviewPage() {
     <>
       <PageHeader
         title="Platform overview"
-        description="How many clinics, staff and patients RecoverEase has. Platform totals only - no one’s details."
         actions={
           <Link
             to="/platform/clinics"
