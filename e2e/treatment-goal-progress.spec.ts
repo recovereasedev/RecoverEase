@@ -121,12 +121,14 @@ test.describe('the patient’s treatment goals', () => {
     expect(errors).toEqual([])
   })
 
-  test('sees a missed goal as missed, and may still achieve it late', async ({ page, signInAs }) => {
+  test('sees a missed goal as past its target date, and may still achieve it late', async ({ page, signInAs }) => {
     const stub = await signInAs('patient', PLAN())
     modelProgress(stub)
     await page.goto('/patient/treatment')
 
-    await expect(page.getByText('Missed', { exact: true })).toBeVisible()
+    // The patient's words (the CEO design); the doctor's view below keeps "Missed".
+    await expect(page.getByText('Target date passed', { exact: true })).toBeVisible()
+    await expect(page.getByText('Missed', { exact: true })).toHaveCount(0)
     await expect(page.getByText(/target date has passed/i)).toBeVisible()
     await expect(page.getByRole('button', { name: 'Start goal: Walk 500 metres unaided' })).toHaveCount(0)
     await page.getByRole('button', { name: 'Mark achieved: Walk 500 metres unaided' }).click()

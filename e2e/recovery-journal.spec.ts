@@ -15,8 +15,9 @@ test.describe('the patient’s journal on My recovery', () => {
     await signInAs('patient', RECOVERY_JOURNAL)
     await page.goto('/patient/recovery')
 
-    const journal = page.getByRole('region', { name: 'Your journal' })
-    const entries = journal.getByRole('listitem')
+    const journal = page.getByRole('region', { name: 'Recent entries' })
+    // The entries' own list; the 7-day strip above it is a list of its own.
+    const entries = journal.locator('ul > li')
     await expect(entries).toHaveCount(5)
 
     // Twelve in all: four this week, eight older.
@@ -41,7 +42,9 @@ test.describe('the patient’s journal on My recovery', () => {
     expect((await note.boundingBox())!.height).toBeGreaterThan(closed * 2)
   })
 
-  test('puts the streak beside today’s entry, with the last seven days', async ({
+  // Phase 4 (the CEO design, p4): the streak is a pill beside the title,
+  // and the last seven days sit at the top of Recent entries.
+  test('shows the streak beside the title and the last seven days in Recent entries', async ({
     page,
     signInAs,
   }) => {
@@ -49,17 +52,16 @@ test.describe('the patient’s journal on My recovery', () => {
     await signInAs('patient', RECOVERY_JOURNAL)
     await page.goto('/patient/recovery')
 
-    const streak = page.getByRole('region', { name: 'Recovery streak' })
-    await expect(streak.getByText(/in a row$/)).toHaveText('1 day in a row')
-    const week = streak.getByRole('list', { name: 'Entries in the last 7 days' })
+    const pill = page.getByText(/in a row$/)
+    await expect(pill).toHaveText('1 day in a row')
+    const title = await page.getByRole('heading', { level: 1, name: 'My recovery' }).boundingBox()
+    const pillBox = await pill.boundingBox()
+    expect(pillBox!.x).toBeGreaterThan(title!.x + title!.width)
+
+    const recent = page.getByRole('region', { name: 'Recent entries' })
+    const week = recent.getByRole('list', { name: 'Entries in the last 7 days' })
     await expect(week.getByRole('listitem')).toHaveCount(7)
     await expect(week.getByText('Yesterday: entry recorded')).toBeAttached()
     await expect(week.getByText('Today: no entry')).toBeAttached()
-
-    // Side by side on a desktop: the same row as the entry form.
-    const form = await page.getByRole('heading', { name: 'Log today' }).boundingBox()
-    const heading = await streak.getByRole('heading', { name: 'Recovery streak' }).boundingBox()
-    expect(Math.abs(heading!.y - form!.y)).toBeLessThan(4)
-    expect(heading!.x).toBeGreaterThan(form!.x)
   })
 })

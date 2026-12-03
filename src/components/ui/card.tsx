@@ -46,6 +46,12 @@ export type CardHeaderProps = {
   action?: ReactNode
   /** Heading level, so a card nested in a section keeps document order sane. */
   as?: 'h2' | 'h3' | 'h4'
+  /**
+   * `prominent`: a patient card's 22px section title with no rule under it
+   * (the CEO design, p3-p4). The default stays compact for clinical and
+   * admin screens.
+   */
+  size?: 'default' | 'prominent'
   className?: string
 }
 
@@ -60,17 +66,26 @@ export function CardHeader({
   description,
   action,
   as: Heading = 'h2',
+  size = 'default',
   className,
 }: CardHeaderProps) {
   return (
     <div
       className={cn(
-        'flex flex-wrap items-start justify-between gap-3 border-b border-[var(--color-border)] px-4 py-4 sm:px-5',
+        'flex flex-wrap items-start justify-between gap-3 px-4 py-4 sm:px-5',
+        size === 'prominent'
+          ? 'items-baseline pb-0 sm:pt-5'
+          : 'border-b border-[var(--color-border)]',
         className,
       )}
     >
       <div className="min-w-0">
-        <Heading className="text-base font-semibold text-heading">
+        <Heading
+          className={cn(
+            'text-heading',
+            size === 'prominent' ? 'text-headline-md' : 'text-base font-semibold',
+          )}
+        >
           {title}
         </Heading>
         {description ? (

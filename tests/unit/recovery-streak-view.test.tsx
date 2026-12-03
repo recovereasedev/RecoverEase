@@ -81,8 +81,9 @@ async function renderWith(logs: ReturnType<typeof entries>) {
       <RecoveryPage />
     </QueryClientProvider>,
   )
-  // The streak's heading (Phase 3: beside today's entry).
-  await screen.findByRole('heading', { name: 'Recovery streak' })
+  // Phase 4 (the CEO design, p4): the streak is a pill beside the title;
+  // wait for the page's Recent entries card.
+  await screen.findByRole('heading', { name: 'Recent entries' })
 }
 
 /** The streak line, number and words together, as it reads. */

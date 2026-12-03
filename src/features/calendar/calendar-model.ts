@@ -6,7 +6,7 @@ import { patientDoseState } from '@/features/medications/dose-status'
 import { prescriberName, type PrescriberDetails } from '@/features/medications/prescriber'
 import type { RecoveryLog } from '@/features/recovery-logs/api'
 import { MOOD_OPTIONS } from '@/features/recovery-logs/components/mood-scale'
-import { appointmentStatus, patientDoseStatus, type StatusDescriptor } from '@/lib/status'
+import { appointmentStatus, patientAppointmentStatus, patientDoseStatus, type StatusDescriptor } from '@/lib/status'
 import { fullName } from '@/lib/utils'
 
 /**
@@ -223,7 +223,8 @@ export function appointmentEvents(
         time: at.time,
         title: 'Appointment',
         detail,
-        status: appointmentStatus[appointment.appointment_status],
+        // The patient's words on their own calendar; the doctor's keep the clinical ones.
+        status: (withWhom === 'patient' ? appointmentStatus : patientAppointmentStatus)[appointment.appointment_status],
         ...(withWhom === 'patient' ? { patientId: appointment.pat_id } : {}),
       },
     ]

@@ -122,7 +122,7 @@ type Point = { title: string; body: string }
 const FOR_PATIENTS: Point[] = [
   {
     title: 'A clear daily routine',
-    body: 'Today’s doses set out by time. A dose past its time shows as Overdue, and you can still record it.',
+    body: 'Today’s doses set out by time. A dose past its time shows as Running late, and you can still record it.',
   },
   {
     title: 'A short entry each day',
@@ -235,7 +235,7 @@ const QUESTIONS: { question: string; answer: ReactNode }[] = [
   {
     question: 'What if I miss the time for a dose?',
     answer:
-      'A dose that has passed its time shows as Overdue, and you can still mark it as taken. Your doctor sees how your week has gone.',
+      'A dose that has passed its time shows as Running late, and you can still mark it as taken. Your doctor sees how your week has gone.',
   },
   {
     question: 'Can I use RecoverEase on my phone?',

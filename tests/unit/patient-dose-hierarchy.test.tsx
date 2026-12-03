@@ -93,8 +93,9 @@ function dose(id: string, name: string, status: string, scheduled: Date) {
   }
 }
 
+// A dose's row, or Patient Home's "Next up" hero card that holds one dose.
 const row = (name: string) =>
-  within(screen.getByText(name).closest('li') as HTMLElement)
+  within(screen.getByText(name).closest('li, section[aria-label="Next up"]') as HTMLElement)
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -121,23 +122,31 @@ describe.each([
         <PatientDashboard />
       </MemoryRouter>
     ),
-    /^Mark taken/,
+    // The hero card's button is "Mark as taken"; the rows', "Mark taken".
+    /^Mark (as )?taken/,
   ],
 ] as [string, () => ReactElement, string | RegExp][])(
   'today’s doses on the %s',
-  (_label, page, recordName) => {
-    it('reads each dose by its time: Missed, Overdue, then Due', () => {
+  (label, page, recordName) => {
+    // Phase 4 (the CEO design, p1): Patient Home's status pills show only
+    // exceptions, so a dose still to come carries no "Due" there.
+    const expectDue = (name: string) => {
+      if (label === 'dashboard') expect(row(name).queryByText('Running late')).not.toBeInTheDocument()
+      else expect(row(name).getByText('Due')).toBeInTheDocument()
+    }
+    // Phase 4 words (the CEO design, p1): Not taken and Running late.
+    it('reads each dose by its time: Not taken, Running late, then Due', () => {
       render(page())
 
-      expect(row('Early tablet').getByText('Missed')).toBeInTheDocument()
-      expect(row('Morning tablet').getByText('Overdue')).toBeInTheDocument()
+      expect(row('Early tablet').getByText('Not taken')).toBeInTheDocument()
+      expect(row('Morning tablet').getByText('Running late')).toBeInTheDocument()
       // Exactly at its time a dose is still Due.
-      expect(row('Noon tablet').getByText('Due')).toBeInTheDocument()
-      expect(row('Evening tablet').getByText('Due')).toBeInTheDocument()
+      expectDue('Noon tablet')
+      expectDue('Evening tablet')
       expect(row('Breakfast tablet').getByText('Taken')).toBeInTheDocument()
     })
 
-    it('still lets an Overdue dose be recorded', () => {
+    it('still lets a dose running late be recorded', () => {
       render(page())
 
       expect(
@@ -145,17 +154,38 @@ describe.each([
       ).toBeInTheDocument()
     })
 
-    it('moves a dose from Due to Overdue while the page is open', () => {
+    it('moves a dose from Due to Running late while the page is open', () => {
       vi.setSystemTime(at(19, 59, 30))
       render(page())
-      expect(row('Evening tablet').getByText('Due')).toBeInTheDocument()
+      expectDue('Evening tablet')
 
       act(() => {
         vi.advanceTimersByTime(60_000)
       })
 
-      expect(row('Evening tablet').getByText('Overdue')).toBeInTheDocument()
+      expect(row('Evening tablet').getByText('Running late')).toBeInTheDocument()
       expect(row('Evening tablet').queryByText('Due')).not.toBeInTheDocument()
     })
   },
 )
+
+// The CEO design (p1): one filled button per screen. With two doses running
+// late, only the earliest gets the filled Mark taken; the other keeps its own,
+// quieter button and its Running late pill, so no action is lost.
+describe('the medication page with two doses running late', () => {
+  it('fills only the earliest one’s Mark taken, and keeps every dose’s action', () => {
+    doses.today = [
+      dose('d1', 'Early tablet', 'pending', at(8)),
+      dose('d2', 'Late tablet', 'pending', at(10)),
+      dose('d3', 'Evening tablet', 'pending', at(20)),
+    ]
+    render(<PatientMedicationsPage />)
+
+    const buttons = screen.getAllByRole('button', { name: /^Mark taken/ })
+    expect(buttons).toHaveLength(3)
+    const filled = buttons.filter((button) => button.className.includes('bg-[var(--color-action)]'))
+    expect(filled).toHaveLength(1)
+    expect(filled[0]).toHaveAccessibleName(/Early tablet/)
+    expect(row('Late tablet').getByText('Running late')).toBeInTheDocument()
+  })
+})

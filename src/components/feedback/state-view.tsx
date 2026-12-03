@@ -89,6 +89,8 @@ export function SavedNotice({
 
 export type EmptyStateProps = {
   icon?: LucideIcon
+  /** One of `@/components/illustrations`, in place of the glyph. */
+  illustration?: ReactNode
   title: string
   description?: string
   action?: ReactNode
@@ -97,6 +99,7 @@ export type EmptyStateProps = {
 
 export function EmptyState({
   icon: Icon = SearchX,
+  illustration,
   title,
   description,
   action,
@@ -113,7 +116,13 @@ export function EmptyState({
           RecoverEase 2.0 took off cards, sections, notices and
           notifications, and an empty screen is the last place that needs
           decoration. */}
-      <Icon className="mb-1 size-6 text-neutral-500" aria-hidden="true" />
+      {/* On a patient's screen an empty state may carry one of the
+          illustrations (the CEO design, p2); elsewhere the glyph. */}
+      {illustration ? (
+        <div className="mb-1 w-36 sm:w-40">{illustration}</div>
+      ) : (
+        <Icon className="mb-1 size-6 text-neutral-500" aria-hidden="true" />
+      )}
       {/* A message, not a heading. It is what an empty panel says, and it
           introduces no section of its own; as an `<h3>` it sat directly under
           a page's `<h1>` wherever the panel had no heading - notifications,

@@ -163,7 +163,7 @@ function renderPanel({
 }: { live?: boolean; client?: QueryClient } = {}) {
   render(
     <QueryClientProvider client={client}>
-      <RecoveryProgress patientId="p-alice" live={live} />
+      <RecoveryProgress patientId="p-alice" audience={live ? 'doctor' : 'patient'} live={live} />
     </QueryClientProvider>,
   )
   return client
@@ -190,10 +190,11 @@ describe('the recovery progress panel', () => {
     const user = userEvent.setup()
     renderPanel()
 
-    // The average is in the summary row; the chart behind the Mood choice.
+    // Phase 4 (the CEO design, p4): the Mood choice shows its own figure
+    // above its own chart.
+    await user.click(screen.getByRole('radio', { name: 'Mood' }))
     expect(screen.getByText('Average reported mood')).toBeInTheDocument()
     await waitFor(() => expect(paragraph('4.0 / 5')).toBeInTheDocument())
-    await user.click(screen.getByRole('radio', { name: 'Mood' }))
 
     const chart = screen.getByRole('group', { name: /Mood rating by day/ })
     // Four rated days are four points; only the two consecutive ones are
@@ -241,7 +242,7 @@ describe('the recovery progress panel', () => {
 
     // Once, in the chart area; the summary row says what is missing instead.
     expect(await screen.findAllByText('No data in this period.')).toHaveLength(1)
-    expect(screen.getByText('No mood rating recorded.')).toBeInTheDocument()
+    expect(screen.getByText('No mood rating or resolved dose recorded.')).toBeInTheDocument()
     expect(screen.queryByText('0%')).not.toBeInTheDocument()
   })
 
@@ -269,10 +270,15 @@ describe('the recovery progress panel', () => {
     const problem = await screen.findByRole('alert')
     expect(problem).toHaveTextContent('Medication records could not be loaded.')
     expect(screen.queryByText('70%')).not.toBeInTheDocument()
+    // The mood figure and chart are still there, behind Mood.
+    await user.click(screen.getByRole('radio', { name: 'Mood' }))
     expect(screen.getByText('Average reported mood')).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: /Mood rating by day/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'Overall' }))
+    const retry = screen.getByRole('alert')
 
     api.fetchAllDoses.mockResolvedValue(DOSES)
-    await user.click(within(problem).getByRole('button', { name: 'Try again' }))
+    await user.click(within(retry).getByRole('button', { name: 'Try again' }))
 
     expect(await screen.findByText('70%')).toBeInTheDocument()
     expect(api.fetchAllDoses).toHaveBeenCalledTimes(2)
@@ -322,6 +328,36 @@ describe('the recovery progress panel', () => {
       'aria-expanded',
       'true',
     )
+  })
+})
+
+describe('the dose words (the CEO design: the patient never reads "missed")', () => {
+  /** The paragraph whose text includes `text`, across the spans inside it. */
+  const containing = (text: string) =>
+    screen.getByText((_, element) => element?.tagName === 'P' && Boolean(element.textContent?.includes(text)))
+
+  it.each([
+    ['patient', false, 'doses taken ÷ (taken + not taken + skipped)'],
+    ['doctor', true, 'doses taken ÷ (taken + missed + skipped)'],
+  ])('explains the medication figure to the %s', async (_who, live, words) => {
+    const user = userEvent.setup()
+    renderPanel({ live })
+
+    await user.click(await screen.findByText('How is this calculated?'))
+    expect(containing(words)).toBeInTheDocument()
+  })
+
+  it.each([
+    ['patient', false, 'recorded as taken, not taken or skipped yet'],
+    ['doctor', true, 'recorded as taken, missed or skipped yet'],
+  ])('tells the %s when no dose is resolved yet', async (_who, live, words) => {
+    const user = userEvent.setup()
+    api.fetchAllDoses.mockResolvedValue([dose(0, 'pending', 20)])
+    renderPanel({ live })
+
+    await user.click(await screen.findByRole('radio', { name: 'Medication' }))
+    await screen.findByText('No resolved doses')
+    expect(containing(words)).toBeInTheDocument()
   })
 })
 

@@ -220,7 +220,7 @@ The design gives four sizes, and the steps are built on them:
 | `text-body-md`, `text-base` | 17 / 26 | Body |
 | `text-body-sm`, `text-sm` | 15 / 22 | Helper text |
 | `text-label-md` | 15 / 22, +0.05em, 600 | Emphasised labels |
-| `text-label-sm`, `text-xs` | 12 / 16 | Not yet raised; see below |
+| `text-label-sm`, `text-xs` | 14 / 20 | The floor (Phase 4) |
 
 `text-base` and `text-sm` are Tailwind's own names for the body and helper
 sizes. Setting them to 17px and 15px moved every screen at once, without a
@@ -240,27 +240,39 @@ prose.
 - **Tabular numerals** on tables and anything marked `data-numeric`. Doses,
   times and dates must align vertically to be scannable in a column.
 
-## Left for later phases
+## Phase 4: the CEO design applied (2026-12-03)
 
-The tokens are the foundation. The design also asks for these, which are
-component work and are **not done**:
+Most of what the tokens could not do on their own is now component work that
+is done. See `docs/superpowers/specs/2026-12-03-ceo-design-system-phase-4.md`.
 
-- **The 14px floor.** `text-xs` and `text-label-sm` are still 12px, and a
-  few components set smaller sizes of their own: 78 uses in 26 files,
-  including the phone's bottom bar, the mood labels, the calendar and the
-  chat. The bottom bar's labels were measured to fit at 12px, so raising
-  them needs the bar redesigned, not a token change.
-- **The light-blue button in dark mode.** The design's dark primary is
-  `#6B9BFF`, which needs dark text (`#0B1220` on it is 6.92:1). `Button`
-  sets white text, so until it is restyled the dark theme's buttons are
-  `#2563EB` under white.
-- **Button radius 14px and the 20px hero card.** `--radius-md` is still 8px.
-- **Status pills, the hero card, the pulse line, illustrated empty states.**
-- **"Not taken" and "Running late"** in place of "Missed" and "Overdue" on
-  patient screens, and red kept for emergencies: the labels and tones in
-  `src/lib/status.ts` are unchanged.
-- **Illustrations.** The design shows a set of nine. No source files were
-  supplied, so none are in the application.
+- **The 14px floor.** `text-xs` and `text-label-sm` are 14/20, so no token
+  sets smaller text. `tests/unit/ceo-design-system.test.ts` pins it.
+- **The primary action.** `Button variant="primary"` reads `--color-action`
+  and `--color-on-action`:
+  - **Light:** royal blue under white.
+  - **Dark:** the design's `#6B9BFF` under `#0B1220` (6.92:1).
+  - Hover and pressed are measured in both themes.
+- **Radius.** Buttons are 14px (`--radius-control`). Hero cards are 20px
+  (`--radius-hero`). Cards stay 16px.
+- **The quieter action.** `variant="secondary"` is the design's blue outline.
+- **Hero card** (`HeroCard`). At most one per screen, on the text-safe
+  gradient, with a faint plus. It is a light-theme island, so a white button
+  on it keeps royal blue text in the dark theme.
+- **The pulse line** (`PulseLine`). It sits under every page title, for
+  every role (p1: "sits under each page title"), and on Patient Home's
+  welcome.
+- **The patient's words.** "Running late" and "Not taken" are both amber.
+  Clinicians keep the clinical "Missed".
+- **Illustrations.** Nine inline SVGs in `src/components/illustrations`, in
+  the p2 style. They appear on patient empty states, the Patient Home
+  welcome, and the chat's first screen. They never appear on dense or admin
+  screens.
+
+Still open:
+- The chat's own small text and the calendar's day grid were not
+  re-measured individually. They inherit the 14px floor through the tokens.
+- The admin and Super Admin consoles have the shared tokens, buttons and
+  type, but no page-specific restyle.
 
 ## Elevation
 
@@ -283,7 +295,9 @@ staying structured:
 | --- | --- | --- |
 | `--radius-xs` | 4px | The printed report: sheet, tiles, tables |
 | `--radius-sm` | 6px | Focus ring, inline link targets, small chips |
-| `--radius-md` | 8px | Buttons, inputs, nav items |
+| `--radius-md` | 8px | Inputs, nav items |
+| `--radius-control` | 14px | Buttons (Phase 4) |
+| `--radius-hero` | 20px | The hero card (Phase 4) |
 | `--radius-lg` | 16px | Cards, panels, modals |
 | `--radius-xl` | 24px | Large panels |
 

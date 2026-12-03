@@ -14,6 +14,7 @@ import { Link } from 'react-router-dom'
 
 import { FormError } from '@/components/feedback/form-error'
 import { ErrorState, LoadingState, StateView } from '@/components/feedback/state-view'
+import { RecoveryMilestonesIllustration } from '@/components/illustrations/illustrations'
 import { PageHeader } from '@/components/layout/page-header'
 import { StatusBadge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
@@ -34,7 +35,7 @@ import { useTreatmentPlans } from '@/features/treatment-plans/hooks'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { useNow } from '@/hooks/use-now'
 import { formatDate } from '@/lib/format'
-import { treatmentGoalStatus } from '@/lib/status'
+import { patientTreatmentGoalStatus } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
 import type { RecoveryActivity } from '../api'
@@ -171,7 +172,11 @@ export function PatientRoadmapPage() {
             <CareEndedNotice />
           ) : (
           <Card>
-            <CardBody>
+            <CardBody className="flex flex-col items-center text-center sm:flex-row sm:items-center sm:gap-6 sm:text-start">
+              <div className="w-36 shrink-0">
+                <RecoveryMilestonesIllustration />
+              </div>
+              <div>
               <p className="font-medium text-heading">No active treatment plan</p>
               <p className="mt-1 text-sm text-muted">
                 When your doctor sets your plan, its phases and activities appear here. Past plans stay on your{' '}
@@ -180,6 +185,7 @@ export function PatientRoadmapPage() {
                 </Link>{' '}
                 page.
               </p>
+              </div>
             </CardBody>
           </Card>
           )
@@ -432,7 +438,7 @@ function GoalsCard({ plan, roadmap }: { plan: PlanWithGoals; roadmap: PlanRoadma
                       {phaseOf.has(goal.treatment_goal_id) ? ` · Phase ${phaseOf.get(goal.treatment_goal_id)}` : ''}
                     </p>
                   </div>
-                  <StatusBadge status={treatmentGoalStatus[goal.treatment_goal_status]} className="shrink-0" />
+                  <StatusBadge status={patientTreatmentGoalStatus[goal.treatment_goal_status]} className="shrink-0" />
                 </li>
               ))}
             </ul>
