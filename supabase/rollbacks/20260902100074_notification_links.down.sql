@@ -20,8 +20,9 @@ $$;
 
 set lock_timeout = '3s';
 
+-- 74 revoked table-wide UPDATE from both roles; give both back, as 73 had it.
 revoke update (notification_is_read) on public.notification from authenticated;
-grant update on public.notification to authenticated;
+grant update on public.notification to authenticated, anon;
 
 drop policy if exists notification_insert_doctor_to_patient on public.notification;
 

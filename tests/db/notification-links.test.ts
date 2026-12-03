@@ -270,4 +270,40 @@ describe('rolling back 74', () => {
       await Promise.all([through73.close(), with74.close()])
     }
   })
+  // Production grants anon and authenticated table-wide UPDATE on
+  // notification. 74 revokes it from both, so its rollback must give it back
+  // to both, and leave no column grant behind.
+  it('gives anon and authenticated back exactly the table grants 73 had', async () => {
+    const [through73, with74] = await Promise.all([
+      createTestDatabase({ stopAfter: MIGRATION_73, anonTablePrivileges: true }),
+      createTestDatabase({ stopAfter: MIGRATION_74, anonTablePrivileges: true }),
+    ])
+    const grants = (database: typeof through73) =>
+      database.asService<{ relacl: string; columns: string }>(
+        `select c.relacl::text as relacl,
+                coalesce((select string_agg(a.attname || '=' || a.attacl::text, ';' order by a.attname)
+                            from pg_attribute a
+                           where a.attrelid = c.oid and a.attacl is not null), '') as columns
+           from pg_class c where c.oid = 'public.notification'::regclass`,
+      )
+    const update = (database: typeof through73, role: string) =>
+      database.asService<{ ok: boolean }>(
+        `select has_table_privilege($1, 'public.notification', 'UPDATE') as ok`,
+        [role],
+      )
+    try {
+      const [before] = await update(through73, 'anon')
+      expect(before!.ok).toBe(true)
+
+      await with74.db.exec(await script(ROLLBACK_74))
+
+      expect(await grants(with74)).toEqual(await grants(through73))
+      for (const role of ['anon', 'authenticated']) {
+        const [after] = await update(with74, role)
+        expect(after!.ok).toBe(true)
+      }
+    } finally {
+      await Promise.all([through73.close(), with74.close()])
+    }
+  })
 })
