@@ -45,6 +45,47 @@ Recurring automatic charges are **not** used. Checkout Sessions are one-time,
 and PayMongo's Subscriptions API needs account enablement by PayMongo. Each
 month is a new one-time checkout ("Renew for one more month").
 
+## Pay Now (advance renewal, migration 77)
+
+A Clinic Admin on an active, paid Basic or Premium plan sees **Pay now** at
+any point in the period. A Free, Enterprise or complimentary subscription
+never sees it. The dialog offers two methods, and each maps to PayMongo
+`payment_method_types`:
+
+- **QR / E-Wallet**: `qrph`, `gcash`, `paymaya`, `grab_pay`.
+- **Credit / Debit Card**: `card`.
+
+RecoverEase never sees card or wallet details. When the demo simulator is on,
+as in production today, Pay Now goes through the simulator instead.
+
+What the database guarantees (`tests/db/advance-renewal.test.ts`,
+`tests/db/demo-payment-simulator.test.ts`):
+
+- **No lost time.** The same subscription row is kept, and one month is added
+  after the current period's end, however early the payment is made.
+- **One active subscription, never overlapping periods.** A repeated
+  confirmation of the same payment returns `duplicate` and changes nothing. A
+  failed or cancelled checkout changes nothing.
+- **Server-verified.** Payment is applied only by
+  `billing_apply_paid_checkout`, which only `service_role` may execute. The
+  Edge Function calls it after reading the session back from PayMongo
+  (`verify`), or the webhook calls it after checking the test-mode signature.
+  The amount must equal the price stored in the database.
+- **One open checkout per clinic.** Migration 77 refuses a second PayMongo
+  checkout while one created in the last 30 minutes is still pending, with
+  the clinic row locked. This covers a double click or a second tab.
+- **A late success is not lost.** A checkout abandoned for more than 30
+  minutes no longer blocks a new one. If it is then paid after all, each
+  payment is applied once, so the clinic gets two months.
+
+**Enterprise.** Pay Now is never offered to Enterprise, and the demo
+simulator refuses it. One gap predates migration 77: when PayMongo checkout
+is switched on, an Enterprise clinic still sees "Subscribe to Basic/Premium",
+and a paid PayMongo checkout would replace its agreement with that plan.
+PayMongo checkout is off in production, so this cannot happen today. Close it
+(refuse in `billing_record_checkout` and hide the buttons) before switching
+checkout on.
+
 ## Secrets (names only)
 
 | Name | Where | Value shape |
