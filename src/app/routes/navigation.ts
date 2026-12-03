@@ -4,6 +4,7 @@ import {
   Building2,
   CalendarDays,
   CalendarRange,
+  ClipboardCheck,
   ClipboardList,
   FileBarChart,
   Inbox,
@@ -37,9 +38,10 @@ export type NavItem = {
   /**
    * A count shown beside the label. `enterprise_unread`: replies from
    * RecoverEase in the clinic's Enterprise conversation (migration 72), which
-   * live under Settings → Subscription.
+   * live under Settings → Subscription. `plan_requests_unread`: Basic and
+   * Premium requests the Super Admin has not seen yet (migration 73).
    */
-  badge?: 'enterprise_unread'
+  badge?: 'enterprise_unread' | 'plan_requests_unread'
 }
 
 export type NavSection = {
@@ -199,6 +201,13 @@ const PLATFORM_NAV: NavSection[] = [
         shortLabel: 'Requests',
         to: '/platform/enterprise',
         icon: Inbox,
+      },
+      {
+        label: 'Plan requests',
+        shortLabel: 'Plans',
+        to: '/platform/plan-requests',
+        icon: ClipboardCheck,
+        badge: 'plan_requests_unread',
       },
       {
         label: 'Announcements',

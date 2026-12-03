@@ -345,3 +345,124 @@ export async function setEnterpriseStatus(inquiryId: string, status: EnterpriseS
   if (!thread) throw new Error('The status could not be changed.')
   return thread
 }
+
+// --- Basic and Premium plan requests (migration 73) ----------------------------
+
+export type PlanRequestReplacement = 'none' | 'confirm' | 'blocked_paid'
+
+export type AccountCounts = { clinicAdmins: number; activeDoctors: number; activePatients: number }
+
+/**
+ * One request in the Super Admin's inbox: the clinic, its live plan, counts
+ * of its active accounts and the requested plan's limits. No doctor or
+ * patient field exists here: only the fields below are read.
+ */
+export type PlanRequestInboxItem = {
+  requestId: string
+  clinicId: string
+  clinicName: string
+  requestedPlanCode: 'basic' | 'premium'
+  currentPlanCode: string
+  message: string | null
+  status: 'pending' | 'approved' | 'declined' | 'withdrawn'
+  requestedAt: string
+  decidedAt: string | null
+  response: string | null
+  seen: boolean
+  livePlanCode: PlanCode
+  liveSource: SubscriptionSource
+  livePeriodEnd: string | null
+  /** What approving would do to the live plan; the database decides it again on approval. */
+  replacement: PlanRequestReplacement
+  usage: AccountCounts
+  requestedLimits: AccountCounts
+}
+
+const REQUEST_STATUSES = ['pending', 'approved', 'declined', 'withdrawn'] as const
+
+function counts(value: unknown): AccountCounts {
+  const record = isRecord(value) ? value : {}
+  return {
+    clinicAdmins: num(record.clinic_admins),
+    activeDoctors: num(record.active_doctors),
+    activePatients: num(record.active_patients),
+  }
+}
+
+export function parsePlanRequestInbox(data: unknown): { requests: PlanRequestInboxItem[]; unreadTotal: number } {
+  const root = isRecord(data) ? data : {}
+  const requests = list(root.requests).flatMap((r): PlanRequestInboxItem[] => {
+    if (typeof r.request_id !== 'string') return []
+    if (r.requested_plan_code !== 'basic' && r.requested_plan_code !== 'premium') return []
+    const status = REQUEST_STATUSES.find((s) => s === r.status)
+    if (!status) return []
+    return [
+      {
+        requestId: r.request_id,
+        clinicId: text(r.clinic_id),
+        clinicName: text(r.clinic_name),
+        requestedPlanCode: r.requested_plan_code,
+        currentPlanCode: text(r.current_plan_code),
+        message: textOrNull(r.message),
+        status,
+        requestedAt: text(r.requested_at),
+        decidedAt: textOrNull(r.decided_at),
+        response: textOrNull(r.response),
+        seen: r.seen === true,
+        livePlanCode: planCode(r.live_plan_code),
+        liveSource: source(r.live_source),
+        livePeriodEnd: textOrNull(r.live_period_end),
+        replacement:
+          r.replacement === 'confirm' || r.replacement === 'blocked_paid' ? r.replacement : 'none',
+        usage: counts(r.usage),
+        requestedLimits: counts(r.requested_limits),
+      },
+    ]
+  })
+  return { requests, unreadTotal: num(root.unread_total) }
+}
+
+/** A refusal from approve or decline, with the database's hint (e.g. replace_active_required). */
+export class PlanRequestDecisionError extends Error {
+  readonly hint: string | null
+  constructor(message: string, hint: string | null) {
+    super(message)
+    this.name = 'PlanRequestDecisionError'
+    this.hint = hint
+  }
+}
+
+export async function fetchPlanRequestInbox(): Promise<{ requests: PlanRequestInboxItem[]; unreadTotal: number }> {
+  const { data, error } = await supabase.rpc('super_admin_plan_requests')
+  if (error) throw error
+  return parsePlanRequestInbox(data)
+}
+
+/** For the navigation badge. Zero (never an error) before migration 73 or outside a verified session. */
+export async function fetchPlanRequestUnreadCount(): Promise<number> {
+  const { data, error } = await supabase.rpc('super_admin_plan_request_unread_count')
+  if (error) return 0
+  return typeof data === 'number' ? data : 0
+}
+
+export async function markPlanRequestsSeen(): Promise<void> {
+  const { error } = await supabase.rpc('super_admin_mark_plan_requests_seen')
+  if (error) throw error
+}
+
+export async function approvePlanRequest(requestId: string, response: string, replaceActive: boolean): Promise<void> {
+  const { error } = await supabase.rpc('super_admin_approve_plan_request', {
+    p_request_id: requestId,
+    p_response: response.trim() === '' ? null : response,
+    p_replace_active: replaceActive,
+  })
+  if (error) throw new PlanRequestDecisionError(error.message || 'The request could not be approved.', error.hint || null)
+}
+
+export async function declinePlanRequest(requestId: string, response: string): Promise<void> {
+  const { error } = await supabase.rpc('super_admin_decline_plan_request', {
+    p_request_id: requestId,
+    p_response: response.trim() === '' ? null : response,
+  })
+  if (error) throw new PlanRequestDecisionError(error.message || 'The request could not be declined.', error.hint || null)
+}

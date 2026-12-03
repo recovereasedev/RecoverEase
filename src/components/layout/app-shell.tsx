@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/auth-context'
 import { useQueryKeys } from '@/features/auth/use-query-keys'
 import { EnterpriseUnreadBadge } from '@/features/billing/components/enterprise-unread-badge'
+import { PlanRequestsUnreadBadge } from '@/features/platform/components/plan-requests-unread-badge'
 import { useUnreadNotificationCount } from '@/features/notifications/hooks'
 import { fetchEnterpriseUnreadCount } from '@/features/platform/subscriptions-api'
 import { ReminderTray } from '@/features/reminders/components/reminder-tray'
@@ -108,6 +109,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
                       />
                       {item.label}
                       {item.badge === 'enterprise_unread' ? <EnterpriseUnreadBadge /> : null}
+                      {item.badge === 'plan_requests_unread' ? <PlanRequestsUnreadBadge /> : null}
                     </>
                   )}
                 </NavLink>

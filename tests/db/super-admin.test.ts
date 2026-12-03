@@ -377,8 +377,9 @@ describe('every Super Admin operation needs a live session verified with the cal
     // platform switch, migration 46's platform overview, migration 68's
     // subscription and revenue totals, migration 70's checkout activity, migration
     // 71's four (plan assignment, clinic-with-plan, directory, detail) and
-    // migration 72's six for Enterprise requests.
-    expect(definers).toHaveLength(27)
+    // migration 72's six for Enterprise requests, and migration 73's five for
+    // Basic and Premium plan requests.
+    expect(definers).toHaveLength(32)
     for (const row of definers) {
       expect(row, row.fn).toMatchObject({ definer: true, path: 'search_path=""', anon: false })
     }

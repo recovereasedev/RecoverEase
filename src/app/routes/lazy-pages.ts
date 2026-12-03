@@ -202,6 +202,11 @@ export const PlatformEnterprisePage = lazy(() =>
     default: m.PlatformEnterprisePage,
   })),
 )
+export const PlatformPlanRequestsPage = lazy(() =>
+  import('@/features/platform/pages/platform-plan-requests-page').then((m) => ({
+    default: m.PlatformPlanRequestsPage,
+  })),
+)
 export const PlatformAnnouncementsPage = lazy(() =>
   import('@/features/platform/pages/platform-announcements-page').then((m) => ({
     default: m.PlatformAnnouncementsPage,

@@ -22,7 +22,9 @@ function consoleCalls(requests: readonly string[]): string[] {
       !request.endsWith('rpc/super_admin_assured') &&
       // The header's Enterprise-requests count (migration 72) is the
       // console's chrome, on every page, not a page's own call.
-      !request.endsWith('rpc/super_admin_enterprise_unread_count'),
+      !request.endsWith('rpc/super_admin_enterprise_unread_count') &&
+      // Likewise the menu's Plan requests count (migration 73).
+      !request.endsWith('rpc/super_admin_plan_request_unread_count'),
   )
 }
 

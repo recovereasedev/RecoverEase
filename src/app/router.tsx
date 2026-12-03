@@ -192,6 +192,7 @@ export const router = createBrowserRouter([
     { path: 'clinics', element: <Page.PlatformClinicsPage /> },
     { path: 'clinics/:clinicId', element: <Page.PlatformClinicDetailPage /> },
     { path: 'enterprise', element: <Page.PlatformEnterprisePage /> },
+    { path: 'plan-requests', element: <Page.PlatformPlanRequestsPage /> },
     { path: 'announcements', element: <Page.PlatformAnnouncementsPage /> },
     { path: 'audit', element: <Page.PlatformAuditPage /> },
   ]),
