@@ -1,16 +1,19 @@
 -- Rollback for migration 78 (appointment requests).
 --
--- Refused while any appointment is a pending or declined request: dropping the
--- columns would turn an unanswered request into an agreed appointment (and a
--- declined one into a plain cancellation). Answer or cancel them first.
+-- Refused while any appointment is a live pending request (pending and not
+-- cancelled): dropping the columns would turn it into an agreed appointment.
+-- Answer or cancel those first. Declined and withdrawn requests are already
+-- cancelled, so they lose nothing that matters and do not block (otherwise
+-- the first decline would make this rollback impossible for ever).
 
 do $$
 declare
   v_open integer;
 begin
-  select count(*) into v_open from public.appointment where appointment_request_status <> 'confirmed';
+  select count(*) into v_open from public.appointment
+   where appointment_request_status = 'pending' and appointment_status <> 'cancelled';
   if v_open > 0 then
-    raise exception 'Rollback of migration 78 refused: % appointment request(s) are pending or declined', v_open;
+    raise exception 'Rollback of migration 78 refused: % appointment request(s) still pending; answer or cancel them first', v_open;
   end if;
 end;
 $$;

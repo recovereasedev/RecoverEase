@@ -69,4 +69,7 @@ Until those answers exist, nothing expires automatically.
 ## Rollback
 
 `supabase/rollbacks/20260902100078_appointment_requests.down.sql` refuses to
-run while any appointment is pending or declined. Answer or cancel those first.
+run while any request is still live, meaning pending and not cancelled.
+Answer or cancel those first. Declined and withdrawn requests are already
+cancelled, so they don't block the rollback; after it they read as plain
+cancellations.

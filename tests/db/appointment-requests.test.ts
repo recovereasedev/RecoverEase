@@ -395,6 +395,40 @@ describe('a discharged patient', () => {
 })
 
 describe('rolling back 78', () => {
+  it('is not blocked forever by answered or withdrawn requests: only a live pending one refuses, and cancelling it clears the way', async () => {
+    const [through77, with78] = await Promise.all([
+      createTestDatabase({ stopAfter: MIGRATION_77 }),
+      createTestDatabase({ stopAfter: MIGRATION_78 }),
+    ])
+    try {
+      const f = await seedFixture(with78)
+      const ask = async (days: number) =>
+        (
+          await with78.asUser<{ appointment_id: string }>(
+            f.aliceUserId,
+            `insert into public.appointment (pat_id, doc_id, appointment_date)
+             values ($1, $2, now() + make_interval(days => $3)) returning appointment_id`,
+            [f.alicePatId, f.doctorAId, days],
+          )
+        )[0]!.appointment_id
+      const cancel = (id: string) =>
+        with78.asUser(f.aliceUserId, `update public.appointment set appointment_status = 'cancelled' where appointment_id = $1`, [id])
+
+      const declined = await ask(9)
+      await with78.asUser(f.doctorAUserId, RESPOND, [declined, 'declined'])
+      await cancel(await ask(10))
+      const live = await ask(11)
+
+      const down = await readFile(ROLLBACK_78, 'utf8')
+      await expect(with78.db.exec(down)).rejects.toThrow(/1 appointment request\(s\) still pending/)
+      await cancel(live)
+      await with78.db.exec(down)
+      expect(await catalog(with78)).toEqual(await catalog(through77))
+    } finally {
+      await Promise.all([through77.close(), with78.close()])
+    }
+  })
+
   it('returns the schema to what 77 left, refusing while requests are not confirmed', async () => {
     const [through77, with78] = await Promise.all([
       createTestDatabase({ stopAfter: MIGRATION_77 }),
