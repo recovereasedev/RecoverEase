@@ -107,9 +107,8 @@ export function PageHeader({
           <h1 className="text-headline-lg text-heading sm:text-title">
             {title}
           </h1>
-          {/* The pulse line under the title (the CEO design, p1). The Clinic
-              Admin and Super Admin consoles leave it out (index.css): they
-              stay plain and dense. */}
+          {/* The pulse line under every page title (the CEO design, p1:
+              "sits under each page title"), every role's. */}
           {pulse ? <PulseLine className="page-pulse mt-1 h-5 w-16" /> : null}
 
           {description ? (

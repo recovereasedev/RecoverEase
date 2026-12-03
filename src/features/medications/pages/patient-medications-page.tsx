@@ -29,7 +29,7 @@ import {
 import { PhoneReminders } from '@/features/medications/components/phone-reminders'
 import { PrescriptionPrintHeader } from '@/features/medications/components/prescription-print-header'
 import { summariseConflicts } from '@/features/medications/conflicts'
-import { patientDoseState } from '@/features/medications/dose-status'
+import { patientDoseState, pickNextDose } from '@/features/medications/dose-status'
 import { prescribedBy } from '@/features/medications/prescriber'
 import {
   useDoses,
@@ -167,6 +167,15 @@ export function PatientMedicationsPage() {
   const takenCount = doses.filter(
     (dose) => dose.medication_log_status === 'taken',
   ).length
+  // One filled button per screen (the CEO design, p1): only the earliest dose
+  // running late gets it. Every other dose keeps its own, quieter Mark taken
+  // and its Running late pill, so no action is lost.
+  const firstLateId = (() => {
+    const next = pickNextDose(doses, now)
+    return next && patientDoseState(next, now) === 'overdue'
+      ? next.medication_log_id
+      : undefined
+  })()
   const overdueCount = doses.filter(
     (dose) => patientDoseState(dose, now) === 'overdue',
   ).length
@@ -360,7 +369,7 @@ export function PatientMedicationsPage() {
                             isPending ? (
                               <Button
                                 size="sm"
-                                variant={isOverdue ? 'primary' : 'secondary'}
+                                variant={dose.medication_log_id === firstLateId ? 'primary' : 'secondary'}
                                 isLoading={isMutating}
                                 onClick={() => {
                                   setConfirmedId(dose.medication_log_id)

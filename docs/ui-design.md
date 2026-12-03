@@ -258,9 +258,9 @@ is done. See `docs/superpowers/specs/2026-12-03-ceo-design-system-phase-4.md`.
 - **Hero card** (`HeroCard`). At most one per screen, on the text-safe
   gradient, with a faint plus. It is a light-theme island, so a white button
   on it keeps royal blue text in the dark theme.
-- **The pulse line** (`PulseLine`). It sits under page titles on the
-  patient's and clinician's screens, never on the admin consoles, and on
-  Patient Home's welcome.
+- **The pulse line** (`PulseLine`). It sits under every page title, for
+  every role (p1: "sits under each page title"), and on Patient Home's
+  welcome.
 - **The patient's words.** "Running late" and "Not taken" are both amber.
   Clinicians keep the clinical "Missed".
 - **Illustrations.** Nine inline SVGs in `src/components/illustrations`, in

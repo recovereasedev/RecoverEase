@@ -168,3 +168,24 @@ describe.each([
     })
   },
 )
+
+// The CEO design (p1): one filled button per screen. With two doses running
+// late, only the earliest gets the filled Mark taken; the other keeps its own,
+// quieter button and its Running late pill, so no action is lost.
+describe('the medication page with two doses running late', () => {
+  it('fills only the earliest one’s Mark taken, and keeps every dose’s action', () => {
+    doses.today = [
+      dose('d1', 'Early tablet', 'pending', at(8)),
+      dose('d2', 'Late tablet', 'pending', at(10)),
+      dose('d3', 'Evening tablet', 'pending', at(20)),
+    ]
+    render(<PatientMedicationsPage />)
+
+    const buttons = screen.getAllByRole('button', { name: /^Mark taken/ })
+    expect(buttons).toHaveLength(3)
+    const filled = buttons.filter((button) => button.className.includes('bg-[var(--color-action)]'))
+    expect(filled).toHaveLength(1)
+    expect(filled[0]).toHaveAccessibleName(/Early tablet/)
+    expect(row('Late tablet').getByText('Running late')).toBeInTheDocument()
+  })
+})

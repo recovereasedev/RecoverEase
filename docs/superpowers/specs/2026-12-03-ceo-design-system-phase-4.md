@@ -55,7 +55,7 @@ Draft PR #82 (Phase 2B, from an older main, unmerged) covers part of G1 and G7 i
 |---|---|
 | `Button` | Primary fill (`action` tokens), 14px radius. `secondary` becomes the blue outline (the "quieter" action). `outline` stays neutral. One filled primary per screen. |
 | `HeroCard` (new) | 20px radius, text-safe brand gradient (white text measured ≥ 4.5:1 along its length), faint plus at 10% opacity, at most one per screen. No small text on it below 15px. |
-| `PulseLine` (new) | The logo's ECG stroke, blue → teal. It sits under patient and clinician page titles (not on admin consoles), in loading states, and in empty states. Decorative (`aria-hidden`). |
+| `PulseLine` (new) | The logo's ECG stroke, blue → teal. It sits under every page title, for every role (p1: "sits under each page title"; widened in the compliance review), and on Patient Home's welcome. Decorative (`aria-hidden`). |
 | `EmptyState` (`InlineEmpty` + illustration) | Soft blue tint, an illustration or the pulse, and one short line. |
 | Illustrations (new, `src/components/illustrations/`) | Nine inline-SVG components. 3px #0F2747 outline, round caps and joins, flat fills from the p2 palette, a soft circle backdrop, adult proportions, varied skin and hair. `role="img"` with a title, or `aria-hidden` when the text beside them says the same thing. |
 | Status words (patient only) | Dose `overdue` → "Running late" (amber). `missed` → "Not taken" (amber, not red). Clinician screens keep the clinical words. |

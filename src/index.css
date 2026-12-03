@@ -1048,11 +1048,3 @@
   }
 }
 
-/* The pulse line under a page title belongs to the patient's and the
-   clinician's screens (the CEO design, p1). The Clinic Admin and Super Admin
-   consoles stay plain and dense. */
-[data-role='admin'] .page-pulse,
-[data-role='super_admin'] .page-pulse {
-  display: none;
-}
-
