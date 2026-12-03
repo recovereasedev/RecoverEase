@@ -43,12 +43,13 @@ async function shot(page: Page, name: string) {
 }
 
 const PAGES = {
-  patient: ['/patient', '/patient/treatment', '/patient/medications', '/patient/roadmap', '/patient/recovery', '/patient/announcements', '/patient/profile'],
+  patient: ['/patient', '/patient/treatment', '/patient/medications', '/patient/roadmap', '/patient/recovery', '/patient/announcements', '/patient/chat', '/patient/profile'],
   doctor: [
     '/doctor',
     `/doctor/patients/${IDS.alicePat}?tab=treatment`,
     `/doctor/patients/${IDS.alicePat}?tab=medication`,
     `/doctor/patients/${IDS.alicePat}?tab=notes`,
+    `/doctor/patients/${IDS.alicePat}?tab=chat`,
     '/doctor/appointments',
     '/doctor/announcements',
   ],
@@ -85,12 +86,10 @@ test('the doctor’s plan description box opens without the label', async ({ pag
   await shot(page, 'doctor_edit-plan')
 })
 
-// The stub Super Admin has no second sign-in step yet, so this reaches the
-// authenticator setup page; the console itself is covered by
-// super-admin-console.spec.ts.
-test('the Super Admin still reaches the platform sign-in step', async ({ page, signInAs }) => {
-  await signInAs('super_admin')
+test('the Super Admin console is unchanged', async ({ page, signInAs }) => {
+  await signInAs('super_admin', {}, { mfa: { verifiedFactor: true, aal: 'aal2' } })
   await page.goto('/platform')
-  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Platform overview' })).toBeVisible()
+  await page.waitForLoadState('networkidle')
   await shot(page, 'super-admin_platform')
 })
