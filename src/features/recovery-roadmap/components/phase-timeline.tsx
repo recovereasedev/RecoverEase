@@ -7,7 +7,7 @@ import { ProgressBar } from '@/components/ui/progress'
 import type { AppointmentWithPatient } from '@/features/appointments/api'
 import { zonedDayAndTime } from '@/features/calendar/calendar-model'
 import { formatDate } from '@/lib/format'
-import { appointmentStatus, treatmentGoalStatus } from '@/lib/status'
+import { appointmentStatus, patientAppointmentStatus, patientTreatmentGoalStatus, treatmentGoalStatus } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
 import type { RecoveryActivity } from '../api'
@@ -55,7 +55,7 @@ export function PhaseSubject({
           <Target className="size-4 shrink-0 text-accent-700" aria-hidden="true" />
           {goal.treatment_goal_target_date ? `Goal target date ${formatDate(goal.treatment_goal_target_date)}` : 'No target date'}
         </span>
-        <StatusBadge status={treatmentGoalStatus[goal.treatment_goal_status]} />
+        <StatusBadge status={(audience === 'patient' ? patientTreatmentGoalStatus : treatmentGoalStatus)[goal.treatment_goal_status]} />
         {audience === 'patient' && (goal.treatment_goal_status === 'pending' || goal.treatment_goal_status === 'in_progress' || goal.treatment_goal_status === 'missed') ? (
           <Link to="/patient/treatment" className="font-medium text-brand-700 underline underline-offset-4">
             Update your progress
@@ -78,7 +78,7 @@ export function PhaseSubject({
                 ? 'Your doctor has not chosen a follow-up appointment yet.'
                 : 'No follow-up appointment chosen yet.'}
         </span>
-        {followUp ? <StatusBadge status={appointmentStatus[followUp.appointment_status]} /> : null}
+        {followUp ? <StatusBadge status={(audience === 'patient' ? patientAppointmentStatus : appointmentStatus)[followUp.appointment_status]} /> : null}
       </div>
     )
   }

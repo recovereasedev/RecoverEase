@@ -83,9 +83,10 @@ test.describe('medication (modules 4.5, 4.6)', () => {
     ).toBeVisible()
     await expect(page.getByRole('button', { name: /skip/i })).toHaveCount(0)
 
+    // Patient Home (Phase 4): the dose due is the Next up card's "Mark as taken".
     await page.goto('/patient')
     await expect(
-      page.getByRole('button', { name: /^Mark taken/ }).first(),
+      page.getByRole('button', { name: /^Mark (as )?taken/ }).first(),
     ).toBeVisible()
     await expect(page.getByRole('button', { name: /skip/i })).toHaveCount(0)
   })

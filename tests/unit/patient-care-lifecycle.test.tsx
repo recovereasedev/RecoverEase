@@ -212,7 +212,7 @@ describe('the patient', () => {
     renderWith(<RecoveryPage />)
     expect(await screen.findByText(ENDED)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Book a follow-up' })).toHaveAttribute('href', '/patient/appointments')
-    expect(screen.queryByRole('heading', { name: 'Log today' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'How are you today?' })).not.toBeInTheDocument()
     expect(await screen.findByText('Walked to the park')).toBeInTheDocument()
   })
 
@@ -220,7 +220,7 @@ describe('the patient', () => {
     api.care.mockReturnValue(new Promise(() => {}))
     renderWith(<RecoveryPage />)
     expect(await screen.findByText('Checking your care…')).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Log today' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'How are you today?' })).not.toBeInTheDocument()
   })
 
   it('keeps the check-in for a patient in care with no plan, or only a discharged plan', async () => {
@@ -228,7 +228,7 @@ describe('the patient', () => {
     for (const plans of [[], [plan('discharged')]]) {
       api.plans.mockResolvedValue(plans)
       const view = renderWith(<RecoveryPage />)
-      expect(await screen.findByRole('heading', { name: 'Log today' })).toBeInTheDocument()
+      expect(await screen.findByRole('heading', { name: 'How are you today?' })).toBeInTheDocument()
       expect(screen.queryByText(ENDED)).not.toBeInTheDocument()
       view.unmount()
     }

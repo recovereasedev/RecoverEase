@@ -5,8 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { LoadingState, StateView } from '@/components/feedback/state-view'
 import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
-import { Card, CardBody } from '@/components/ui/card'
-import { PageSection } from '@/components/ui/section-heading'
+import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { useCurrentUser } from '@/features/auth/auth-context'
 import { calculateStreak, type RecoveryLog } from '@/features/recovery-logs/api'
 import { DailyEntryForm } from '@/features/recovery-logs/components/daily-entry-form'
@@ -31,10 +30,10 @@ import { cn } from '@/lib/utils'
  * the existing entry rather than failing, so a patient who wants to add
  * something later in the day simply can.
  *
- * Layout (Phase 3): today's entry beside the streak, then the trend charts
- * (5.11) - the recovery progress panel, full width - then the journal. The
- * panel replaced the fortnight of mood columns that once sat here: its mood
- * chart covers the same entries over 7 or 30 days,
+ * Layout (the CEO design, p4): the streak as a pill beside the title; today's
+ * entry and the recent entries on the left; the recovery progress card (5.11)
+ * on the right. The panel replaced the fortnight of mood columns that once
+ * sat here: its mood chart covers the same entries over 7 or 30 days,
  * alongside medication and treatment goals.
  */
 export function RecoveryPage() {
@@ -75,20 +74,27 @@ export function RecoveryPage() {
       <PageHeader
         title="My recovery"
         description="Record how each day goes. Your doctor sees these entries."
+        aside={<StreakPill streak={streak} />}
       />
 
-      {/* --- Today's entry beside the streak (5.9, 5.12) ------------------ */}
-      <div className="grid gap-section lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8">
-        {careQuery.isPending ? (
-          <LoadingState label="Checking your care…" />
-        ) : ended ? (
-          <CareEndedNotice />
-        ) : (
-          <PageSection
-            title={todaysLog ? 'Edit today’s entry' : 'Log today'}
-            description={formatDateRelative(new Date())}
-          >
-            <Card variant="elevated">
+      {/* The CEO design (p4): today's entry and the recent entries on the
+          left, the recovery progress card on the right from 1280px (below
+          that the sidebar leaves too little room for two); stacked, the
+          entry first. */}
+      <div className="grid gap-section xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:items-start xl:gap-6">
+        <div className="min-w-0 space-y-section xl:space-y-6">
+          {/* --- Today's entry: module 5.9 ------------------------------- */}
+          {careQuery.isPending ? (
+            <LoadingState label="Checking your care…" />
+          ) : ended ? (
+            <CareEndedNotice />
+          ) : (
+            <Card>
+              <CardHeader
+                title="How are you today?"
+                size="prominent"
+                action={<span className="text-sm text-muted">Optional</span>}
+              />
               <CardBody>
                 {logsQuery.isPending ? (
                   <LoadingState label="Loading today's entry…" />
@@ -113,49 +119,43 @@ export function RecoveryPage() {
                 )}
               </CardBody>
             </Card>
-          </PageSection>
-        )}
+          )}
 
-        <PageSection title="Recovery streak">
-          <Card>
-            <CardBody>
-              <StreakCard streak={streak} loggedDays={loggedDays} />
-            </CardBody>
-          </Card>
-        </PageSection>
-      </div>
-
-      {/* --- Trend charts: module 5.11 ------------------------------------- */}
-      {/* The Recovery Roadmap's "View Progress Charts" lands here. */}
-      <div id="progress-charts" ref={chartsRef} className="mt-section scroll-mt-28 lg:mt-8">
-        <RecoveryProgress patientId={patientId} />
-      </div>
-
-      {/* --- Journal: module 5.10 ------------------------------------------ */}
-      <PageSection
-        className="mt-section lg:mt-8"
-        title="Your journal"
-        description="Most recent first."
-      >
-        <Card className="overflow-hidden">
-          <StateView
-            isPending={logsQuery.isPending}
-            error={logsQuery.error}
-            data={logsQuery.data}
-            onRetry={() => void logsQuery.refetch()}
-            empty={
-              <div className="px-4 py-6 sm:px-5">
-                <p className="font-medium text-heading">No entries yet</p>
-                <p className="mt-1 text-sm text-muted">
-                  Your first entry will appear here once you save it.
-                </p>
+          {/* --- Recent entries: module 5.10 ----------------------------- */}
+          <section aria-labelledby="recent-entries-heading">
+            <Card className="overflow-hidden">
+              <div className="px-4 pt-4 sm:px-5 sm:pt-5">
+                <h2 id="recent-entries-heading" className="text-headline-md text-heading">
+                  Recent entries
+                </h2>
+                <WeekStrip loggedDays={loggedDays} />
               </div>
-            }
-          >
-            {(logs) => <Journal logs={logs} />}
-          </StateView>
-        </Card>
-      </PageSection>
+              <StateView
+                isPending={logsQuery.isPending}
+                error={logsQuery.error}
+                data={logsQuery.data}
+                onRetry={() => void logsQuery.refetch()}
+                empty={
+                  <div className="px-4 py-6 sm:px-5">
+                    <p className="font-medium text-heading">No entries yet</p>
+                    <p className="mt-1 text-sm text-muted">
+                      Your first entry will appear here once you save it.
+                    </p>
+                  </div>
+                }
+              >
+                {(logs) => <Journal logs={logs} />}
+              </StateView>
+            </Card>
+          </section>
+        </div>
+
+        {/* --- Trend charts: module 5.11 --------------------------------- */}
+        {/* The Recovery Roadmap's "View Progress Charts" lands here. */}
+        <div id="progress-charts" ref={chartsRef} className="min-w-0 scroll-mt-28">
+          <RecoveryProgress patientId={patientId} audience="patient" />
+        </div>
+      </div>
     </>
   )
 }
@@ -244,61 +244,55 @@ function JournalEntry({ log }: { log: RecoveryLog }) {
   )
 }
 
-/**
- * Module 5.12: the streak, with the last seven days beside it so a single
- * number has something to read against. Both come from the journal already
- * on the page; nothing new is fetched or counted differently.
- */
-function StreakCard({
-  streak,
-  loggedDays,
-}: {
-  streak: number
-  loggedDays: ReadonlySet<string>
-}) {
-  const week = lastSevenDays()
-
+/** Module 5.12, the streak: a soft teal pill beside the page title (p4). */
+function StreakPill({ streak }: { streak: number }) {
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-3">
-        <Flame className="size-6 shrink-0 text-warning-700" aria-hidden="true" />
-        <p className="text-body">
-          <span className="text-headline-md text-heading" data-numeric>
-            {streak}
-          </span>{' '}
-          {streak === 1 ? 'day in a row' : 'days in a row'}
-        </p>
-      </div>
-      <div>
-        <p className="text-sm text-muted">Last 7 days</p>
-        <ol
-          className="mt-2 grid grid-cols-7 gap-1 text-center"
-          aria-label="Entries in the last 7 days"
-        >
-          {week.map((day) => {
-            const logged = loggedDays.has(toDateKey(day))
-            return (
-              <li key={toDateKey(day)} className="flex flex-col items-center gap-1">
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    'size-6 rounded-full border-2',
-                    logged
-                      ? 'border-accent-600 bg-accent-500'
-                      : 'border-[var(--color-border-strong)] bg-surface',
-                  )}
-                />
-                <span aria-hidden="true" className="text-xs text-muted">
-                  {format(day, 'EEE')}
-                </span>
-                <span className="sr-only">
-                  {formatDateRelative(day)}: {logged ? 'entry recorded' : 'no entry'}
-                </span>
-              </li>
-            )
-          })}
-        </ol>
-      </div>
+    <p className="inline-flex min-h-10 items-center gap-2 rounded-full bg-accent-50 px-4 text-sm font-semibold text-accent-800">
+      <Flame className="size-4 shrink-0" aria-hidden="true" />
+      <span>
+        <span data-numeric>{streak}</span>{' '}
+        {streak === 1 ? 'day in a row' : 'days in a row'}
+      </span>
+    </p>
+  )
+}
+
+/**
+ * The last seven days, oldest first: a filled dot for a day with an entry.
+ * Read from the journal already on the page; nothing is counted differently.
+ */
+function WeekStrip({ loggedDays }: { loggedDays: ReadonlySet<string> }) {
+  const week = lastSevenDays()
+  return (
+    <div className="mt-3 pb-2">
+      <p className="text-sm text-muted">Last 7 days</p>
+      <ol
+        className="mt-1.5 grid max-w-sm grid-cols-7 gap-1 text-center"
+        aria-label="Entries in the last 7 days"
+      >
+        {week.map((day) => {
+          const logged = loggedDays.has(toDateKey(day))
+          return (
+            <li key={toDateKey(day)} className="flex flex-col items-center gap-1">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'size-5 rounded-full border-2',
+                  logged
+                    ? 'border-accent-600 bg-accent-500'
+                    : 'border-[var(--color-border-strong)] bg-surface',
+                )}
+              />
+              <span aria-hidden="true" className="text-xs text-muted">
+                {format(day, 'EEE')}
+              </span>
+              <span className="sr-only">
+                {formatDateRelative(day)}: {logged ? 'entry recorded' : 'no entry'}
+              </span>
+            </li>
+          )
+        })}
+      </ol>
     </div>
   )
 }

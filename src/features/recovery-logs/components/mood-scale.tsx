@@ -1,3 +1,5 @@
+import { Annoyed, Frown, Laugh, Meh, Smile } from 'lucide-react'
+
 import { cn } from '@/lib/utils'
 
 export const MOOD_OPTIONS = [
@@ -27,16 +29,16 @@ export function MoodScale({
 }) {
   return (
     <fieldset>
-      <legend className="text-sm font-medium text-heading">
-        How did you feel today?
-      </legend>
-      <p className="mt-1 text-sm text-muted">Optional.</p>
+      {/* The card around the scale shows the question and "Optional" (the
+          CEO design, p4); the group keeps its own name for assistive
+          technology. */}
+      <legend className="sr-only">How did you feel today? Optional.</legend>
 
       {/* Five columns at every width. A scale that reflows into two rows
           stops reading as a scale - the order is the meaning - so the cells
           get narrower on a phone rather than wrapping. At 375px that is a
           55px column, comfortably past the 44px tap floor. */}
-      <div className="mt-3 grid grid-cols-5 gap-1.5 sm:gap-2">
+      <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
         {MOOD_OPTIONS.map((option) => {
           const isSelected = value === option.value
 
@@ -59,21 +61,15 @@ export function MoodScale({
                 onChange={() => onChange(option.value)}
                 className="sr-only"
               />
-              <span
-                aria-hidden="true"
-                className={cn(
-                  'text-lg font-semibold',
-                  // 18px semibold is not "large text", so it needs 4.5:1:
-                  // the outline grey measured 4.47, muted is 5.78.
-                  isSelected ? 'text-brand-700' : 'text-muted',
-                )}
-              >
-                {option.value}
-              </span>
+              {/* A face for each step (p4); the word below is its name. */}
+              <MoodFace
+                value={option.value}
+                className={cn('size-6', isSelected ? 'text-brand-700' : 'text-heading')}
+              />
               <span
                 className={cn(
-                  'text-xs leading-tight',
-                  isSelected ? 'font-medium text-brand-700' : 'text-muted',
+                  'text-xs font-medium leading-tight',
+                  isSelected ? 'text-brand-700' : 'text-heading',
                 )}
               >
                 {option.label}
@@ -85,3 +81,11 @@ export function MoodScale({
     </fieldset>
   )
 }
+
+const FACES = [Frown, Annoyed, Meh, Smile, Laugh] as const
+
+function MoodFace({ value, className }: { value: number; className?: string }) {
+  const Face = FACES[value - 1] ?? Meh
+  return <Face className={className} aria-hidden="true" />
+}
+

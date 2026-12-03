@@ -19,10 +19,15 @@ const CLOSED_PHRASE = {
 
 /**
  * How a closed appointment is described in a sentence — "This appointment
- * {phrase}, so …" — or null while it is still open (NA-03).
+ * {phrase}, so …" — or null while it is still open (NA-03). The patient reads
+ * "was not attended" where the clinician reads "no-show" (the CEO design).
  */
-export function closedAppointmentPhrase(status: AppointmentStatus): string | null {
+export function closedAppointmentPhrase(
+  status: AppointmentStatus,
+  audience: 'patient' | 'clinician' = 'clinician',
+): string | null {
   if (status === 'scheduled' || status === 'confirmed') return null
+  if (status === 'no_show' && audience === 'patient') return 'was not attended'
   return CLOSED_PHRASE[status]
 }
 

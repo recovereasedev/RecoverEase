@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { FormError } from '@/components/feedback/form-error'
 import { PrintOutcomeNotice } from '@/components/feedback/print-outcome-notice'
 import { StateView } from '@/components/feedback/state-view'
+import { RecoveringAtHomeIllustration } from '@/components/illustrations/illustrations'
 import { PageHeader } from '@/components/layout/page-header'
 import { StatusBadge } from '@/components/ui/badge'
 import { ProgressBar } from '@/components/ui/progress'
@@ -25,7 +26,7 @@ import { useTreatmentPlans } from '@/features/treatment-plans/hooks'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { useDocumentFile } from '@/lib/documents/use-document-file'
 import { formatDate } from '@/lib/format'
-import { treatmentGoalStatus, treatmentPlanStatusOf } from '@/lib/status'
+import { patientTreatmentGoalStatus, treatmentPlanStatusOf } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
 // The roadmap marker for each goal state. The status badge beside every goal
@@ -169,12 +170,17 @@ export function PatientTreatmentPage() {
         loadingLabel="Loading your treatment plan…"
         empty={
           <Card>
-            <CardBody>
-              <p className="font-medium text-heading">No treatment plan yet</p>
-              <p className="mt-1 text-sm text-muted">
-                When your doctor creates your plan it will appear here, with
-                the goals you are working towards.
-              </p>
+            <CardBody className="flex flex-col items-center text-center sm:flex-row sm:items-center sm:gap-6 sm:text-start">
+              <div className="w-36 shrink-0">
+                <RecoveringAtHomeIllustration />
+              </div>
+              <div>
+                <p className="font-medium text-heading">No treatment plan yet</p>
+                <p className="mt-1 text-sm text-muted">
+                  When your doctor creates your plan it will appear here, with
+                  the goals you are working towards.
+                </p>
+              </div>
             </CardBody>
           </Card>
         }
@@ -261,7 +267,7 @@ export function PatientTreatmentPage() {
                         <ol className="mt-5">
                           {goals.map((goal, index) => {
                             const status =
-                              treatmentGoalStatus[goal.treatment_goal_status]
+                              patientTreatmentGoalStatus[goal.treatment_goal_status]
                             const Icon = status.icon
                             const isLast = index === goals.length - 1
                             const isAchieved =

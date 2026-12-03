@@ -1,10 +1,11 @@
 import { addDays, endOfToday, startOfToday, subDays } from 'date-fns'
-import { AlarmClock, Download, Pill, Printer } from 'lucide-react'
+import { AlarmClock, Download, Printer } from 'lucide-react'
 import { useState } from 'react'
 
 import { FormError } from '@/components/feedback/form-error'
 import { PrintOutcomeNotice } from '@/components/feedback/print-outcome-notice'
-import { InlineEmpty, StateView } from '@/components/feedback/state-view'
+import { EmptyState, StateView } from '@/components/feedback/state-view'
+import { EmptyTasksIllustration, MedicineIllustration } from '@/components/illustrations/illustrations'
 import { PageHeader } from '@/components/layout/page-header'
 import { StatusBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -28,7 +29,7 @@ import {
 import { PhoneReminders } from '@/features/medications/components/phone-reminders'
 import { PrescriptionPrintHeader } from '@/features/medications/components/prescription-print-header'
 import { summariseConflicts } from '@/features/medications/conflicts'
-import { patientDoseState } from '@/features/medications/dose-status'
+import { patientDoseState, pickNextDose } from '@/features/medications/dose-status'
 import { prescribedBy } from '@/features/medications/prescriber'
 import {
   useDoses,
@@ -166,6 +167,15 @@ export function PatientMedicationsPage() {
   const takenCount = doses.filter(
     (dose) => dose.medication_log_status === 'taken',
   ).length
+  // One filled button per screen (the CEO design, p1): only the earliest dose
+  // running late gets it. Every other dose keeps its own, quieter Mark taken
+  // and its Running late pill, so no action is lost.
+  const firstLateId = (() => {
+    const next = pickNextDose(doses, now)
+    return next && patientDoseState(next, now) === 'overdue'
+      ? next.medication_log_id
+      : undefined
+  })()
   const overdueCount = doses.filter(
     (dose) => patientDoseState(dose, now) === 'overdue',
   ).length
@@ -269,7 +279,7 @@ export function PatientMedicationsPage() {
                   {overdueCount > 0 ? (
                     <span className="inline-flex items-center gap-1 font-medium text-warning-800">
                       <AlarmClock className="size-4" aria-hidden="true" />
-                      {overdueCount} overdue
+                      {overdueCount} running late
                     </span>
                   ) : null}
                 </span>
@@ -285,7 +295,11 @@ export function PatientMedicationsPage() {
                 data={todayDoses.data}
                 onRetry={() => void todayDoses.refetch()}
                 empty={
-                  <InlineEmpty icon={Pill}>Nothing due today.</InlineEmpty>
+                  <EmptyState
+                    className="py-6"
+                    illustration={<EmptyTasksIllustration />}
+                    title="Nothing due today."
+                  />
                 }
               >
                 {(todays) => (
@@ -355,7 +369,7 @@ export function PatientMedicationsPage() {
                             isPending ? (
                               <Button
                                 size="sm"
-                                variant={isOverdue ? 'primary' : 'secondary'}
+                                variant={dose.medication_log_id === firstLateId ? 'primary' : 'secondary'}
                                 isLoading={isMutating}
                                 onClick={() => {
                                   setConfirmedId(dose.medication_log_id)
@@ -473,7 +487,11 @@ export function PatientMedicationsPage() {
                 data={schedulesQuery.data}
                 onRetry={() => void schedulesQuery.refetch()}
                 empty={
-                  <InlineEmpty>You have no prescriptions on record.</InlineEmpty>
+                  <EmptyState
+                    className="py-6"
+                    illustration={<MedicineIllustration />}
+                    title="You have no prescriptions on record."
+                  />
                 }
               >
                 {(schedules) => (

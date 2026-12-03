@@ -71,9 +71,12 @@ const MOOD_TICKS: ChartTick[] = MOOD_OPTIONS.map((option) => ({
  */
 export function RecoveryProgress({
   patientId,
+  audience,
   live = false,
 }: {
   patientId: string
+  /** Whose words the panel uses: the patient's, or the clinician's. */
+  audience: 'patient' | 'doctor'
   /** The clinician's copy, which refreshes itself (see `useRecoveryProgress`). */
   live?: boolean
 }) {
@@ -118,26 +121,32 @@ export function RecoveryProgress({
             progress.isSwitching && 'opacity-60',
           )}
         >
-          {/* The period's figures beside the chart on a wide screen, above
-              it on a narrower one. */}
-          <div className="grid gap-5 xl:grid-cols-[15rem_minmax(0,1fr)] xl:items-start">
-          <SummaryRow days={days} summary={summary} logs={logs} doses={doses} />
-
+          {/* The CEO design (p4): the categories as pills, then the selected
+              category's one headline figure, then its chart. Each figure is
+              stated once, beside the chart it summarises. */}
           <div className="min-w-0">
             <ChoiceGroup
               legend="Show the chart for"
               options={INDICATORS}
               value={indicator}
               onChange={setIndicator}
+              appearance="pills"
               wrapOnPhone
             />
-            <div className="mt-4">
+            <Headline
+              indicator={indicator}
+              days={days}
+              summary={summary}
+              logs={logs}
+              doses={doses}
+            />
+            <div className="mt-3">
               {indicator === 'overall' ? (
                 <OverallChart period={period} summary={summary} logs={logs} doses={doses} />
               ) : indicator === 'mood' ? (
                 <MoodChart period={period} summary={summary} logs={logs} />
               ) : indicator === 'medication' ? (
-                <MedicationChart period={period} summary={summary} doses={doses} />
+                <MedicationChart period={period} summary={summary} doses={doses} audience={audience} />
               ) : indicator === 'roadmap' ? (
                 <section aria-label="Recovery roadmap">
                   {plans.isPending ? (
@@ -169,15 +178,15 @@ export function RecoveryProgress({
                     <GoalSnapshotView
                       snapshot={goalSnapshot(plans.data ?? [], today)}
                       today={today}
+                      audience={audience}
                     />
                   )}
                 </section>
               )}
             </div>
           </div>
-          </div>
 
-          <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
+          <div className="flex flex-wrap items-start gap-x-4 gap-y-3 border-t border-[var(--color-border)] pt-4">
             <Button
               variant="outline"
               size="sm"
@@ -188,7 +197,7 @@ export function RecoveryProgress({
               <Table2 aria-hidden="true" />
               {isTableOpen ? 'Hide the data table' : 'Show the data table'}
             </Button>
-            <MethodNotes />
+            <MethodNotes audience={audience} />
           </div>
           <div id={tableId} hidden={!isTableOpen}>
             {isTableOpen ? (
@@ -220,14 +229,16 @@ type SourceQuery<T> = {
 
 type Summary = ReturnType<typeof summariseProgress>
 
-/* ---- The period's figures, stated once --------------------------------- */
+/* ---- The selected category's figure, stated once --------------------- */
 
-function SummaryRow({
+function Headline({
+  indicator,
   days,
   summary,
   logs,
   doses,
 }: {
+  indicator: Indicator
   days: readonly string[]
   summary: Summary
   logs: SourceQuery<unknown>
@@ -235,22 +246,19 @@ function SummaryRow({
 }) {
   const moodState = sourceState(logs)
   const dosesState = sourceState(doses)
-  const overallState =
-    moodState === 'failed' || dosesState === 'failed'
-      ? 'failed'
-      : moodState === 'loading' || dosesState === 'loading'
-        ? 'loading'
-        : 'ready'
   const { overall, mood, medication } = summary
 
-  return (
-    <dl
-      aria-label="Summary for this period"
-      className="grid gap-px overflow-hidden rounded-[var(--radius-md)] bg-[var(--color-border)] sm:grid-cols-3 xl:grid-cols-1"
-    >
+  if (indicator === 'overall') {
+    return (
       <Figure
-        label="Overall"
-        state={overallState}
+        label="Mood and medication combined"
+        state={
+          moodState === 'failed' || dosesState === 'failed'
+            ? 'failed'
+            : moodState === 'loading' || dosesState === 'loading'
+              ? 'loading'
+              : 'ready'
+        }
         value={overall.average === null ? null : formatPercent(overall.average)}
         detail={
           overall.average === null
@@ -258,6 +266,10 @@ function SummaryRow({
             : `Based on ${overall.daysWithData} of ${days.length} days with records.`
         }
       />
+    )
+  }
+  if (indicator === 'mood') {
+    return (
       <Figure
         label="Average reported mood"
         state={moodState}
@@ -275,6 +287,10 @@ function SummaryRow({
             : `Rated on ${mood.ratedDays} of ${summary.days.length} days`
         }
       />
+    )
+  }
+  if (indicator === 'medication') {
+    return (
       <Figure
         label="Doses taken"
         state={dosesState}
@@ -289,8 +305,10 @@ function SummaryRow({
                 }`
         }
       />
-    </dl>
-  )
+    )
+  }
+  // Treatment goals and the roadmap are snapshots: their views state them.
+  return null
 }
 
 function sourceState(query: SourceQuery<unknown>): 'loading' | 'failed' | 'ready' {
@@ -298,6 +316,7 @@ function sourceState(query: SourceQuery<unknown>): 'loading' | 'failed' | 'ready
   return query.data === undefined ? 'loading' : 'ready'
 }
 
+/** One big figure with what it is and what it rests on beside it (p4). */
 function Figure({
   label,
   state,
@@ -309,29 +328,27 @@ function Figure({
   value: ReactNode
   detail: string
 }) {
+  const ready = state === 'ready' && value !== null
   return (
-    <div className="bg-surface px-4 py-3">
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd>
-        {state === 'ready' && value !== null ? (
-          <>
-            <p className="text-headline-lg text-heading" data-numeric>
-              {value}
-            </p>
-            <p className="text-sm text-muted" data-numeric>
-              {detail}
-            </p>
-          </>
-        ) : (
-          <p className="mt-1 text-sm text-body">
-            {state === 'loading'
+    <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      {ready ? (
+        <p className="text-headline-xl text-heading" data-numeric>
+          {value}
+        </p>
+      ) : null}
+      <div className="min-w-0 text-sm text-muted" data-numeric>
+        <span>{label}</span>
+        {' · '}
+        <p className="inline">
+          {ready
+            ? detail
+            : state === 'loading'
               ? 'Loading…'
               : state === 'failed'
                 ? 'Not available.'
                 : detail}
-          </p>
-        )}
-      </dd>
+        </p>
+      </div>
     </div>
   )
 }
@@ -358,9 +375,6 @@ function OverallChart({
 
   return (
     <section aria-label="Overall recovery progress">
-      <p className="mb-2 text-sm text-muted">
-        Mood and medication combined, day by day
-      </p>
       {failed.length > 0 ? (
         <div className="space-y-2">
           {failed.map(({ what, query }) => (
@@ -439,14 +453,23 @@ function MoodChart({
   )
 }
 
+/**
+ * A dose that was not taken, in the reader's words: the patient's "not taken"
+ * (the CEO design) or the clinician's "missed". Display only; the stored
+ * status and every figure are the same for both.
+ */
+const NOT_TAKEN_WORD = { patient: 'not taken', doctor: 'missed' } as const
+
 function MedicationChart({
   period,
   summary,
   doses,
+  audience,
 }: {
   period: string
   summary: Summary
   doses: SourceQuery<unknown>
+  audience: 'patient' | 'doctor'
 }) {
   const medication = summary.medication
 
@@ -466,7 +489,7 @@ function MedicationChart({
         <NoData title="No resolved doses">
           None of the {medication.pending}{' '}
           {medication.pending === 1 ? 'dose' : 'doses'} on these days has
-          been recorded as taken, missed or skipped yet.
+          been recorded as taken, {NOT_TAKEN_WORD[audience]} or skipped yet.
         </NoData>
       ) : (
         <DailyChart
@@ -483,7 +506,7 @@ function MedicationChart({
 }
 
 /** How the figures are worked out: the arithmetic, not a warning, so it folds away. */
-function MethodNotes() {
+function MethodNotes({ audience }: { audience: 'patient' | 'doctor' }) {
   return (
     <details className="group min-w-0 flex-1 basis-64 text-sm">
       <summary className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] font-medium text-brand-700 hover:underline">
@@ -491,7 +514,7 @@ function MethodNotes() {
           className="size-4 transition-transform duration-[var(--duration-fast)] group-open:rotate-180"
           aria-hidden="true"
         />
-        How these figures are worked out
+        How is this calculated?
       </summary>
       <div className="mt-2 max-w-prose space-y-2 text-xs text-muted">
         <p>
@@ -504,7 +527,7 @@ function MethodNotes() {
         </p>
         <p>
           <span className="font-medium text-body">Medication.</span> Each bar
-          is one day: doses taken ÷ (taken + missed + skipped). Doses not yet
+          is one day: doses taken ÷ (taken + {NOT_TAKEN_WORD[audience]} + skipped). Doses not yet
           recorded are left out, and a small ring marks a day with no
           resolved dose. The headline counts every resolved dose in the
           period, so it can differ slightly from the average of the bars.

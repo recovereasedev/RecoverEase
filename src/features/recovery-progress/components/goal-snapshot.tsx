@@ -1,7 +1,7 @@
 import { ProgressBar } from '@/components/ui/progress'
 import type { TreatmentGoalStatus } from '@/features/treatment-plans/api'
 import { formatDate } from '@/lib/format'
-import { treatmentGoalStatus } from '@/lib/status'
+import { patientTreatmentGoalStatus, treatmentGoalStatus } from '@/lib/status'
 
 import type { GoalSnapshot } from '../progress'
 
@@ -18,10 +18,14 @@ const STATUS_ORDER: TreatmentGoalStatus[] = ['achieved', 'in_progress', 'pending
 export function GoalSnapshotView({
   snapshot,
   today,
+  audience,
 }: {
   snapshot: GoalSnapshot
   today: string
+  /** The patient reads "Target date passed" where the doctor reads "Missed". */
+  audience: 'patient' | 'doctor'
 }) {
+  const words = audience === 'patient' ? patientTreatmentGoalStatus : treatmentGoalStatus
   if (snapshot.plans.length === 0) {
     return (
       <Message title="No active treatment plan">
@@ -64,7 +68,7 @@ export function GoalSnapshotView({
 
       <ul className="mt-4 grid gap-2 sm:grid-cols-2">
         {STATUS_ORDER.map((status) => {
-          const { icon: Icon, label } = treatmentGoalStatus[status]
+          const { icon: Icon, label } = words[status]
           return (
             <li key={status} className="flex items-center gap-2.5 text-sm">
               <Icon className="size-4 shrink-0 text-neutral-500" aria-hidden="true" />

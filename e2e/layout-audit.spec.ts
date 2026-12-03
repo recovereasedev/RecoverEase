@@ -74,6 +74,8 @@ const ROUTES: Record<Role, readonly string[]> = {
 }
 
 const shots = process.env['LAYOUT_SHOTS']
+// LAYOUT_THEME=dark runs the same audit in the dark theme.
+const theme = process.env['LAYOUT_THEME'] === 'dark' ? 'dark' : 'light'
 
 for (const [role, routes] of Object.entries(ROUTES) as [Role, readonly string[]][]) {
   for (const route of routes) {
@@ -90,6 +92,13 @@ for (const [role, routes] of Object.entries(ROUTES) as [Role, readonly string[]]
       // one: the page shows its own error state for that.
       const errors: string[] = []
       page.on('pageerror', (error) => errors.push(error.message))
+      await page.addInitScript((value) => {
+        try {
+          window.localStorage.setItem('recoverease.theme', value)
+        } catch {
+          // about:blank has no storage; the app's own pages do.
+        }
+      }, theme)
       for (const size of WIDTHS) {
         await page.setViewportSize({ width: size.width, height: size.height })
         await page.goto(route)
@@ -105,7 +114,10 @@ for (const [role, routes] of Object.entries(ROUTES) as [Role, readonly string[]]
 
         if (shots) {
           const slug = route.replace(/^\//, '').replace(/[/:?=]/g, '_').replace(/[0-9a-f-]{36}/, 'id')
-          await page.screenshot({ path: `${shots}/${slug}--${size.width}.png`, fullPage: true })
+          await page.screenshot({
+            path: `${shots}/${slug}--${size.width}${theme === 'dark' ? '-dark' : ''}.png`,
+            fullPage: true,
+          })
         }
       }
       // An uncaught script error is a real fault whatever the data.

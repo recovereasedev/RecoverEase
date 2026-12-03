@@ -13,6 +13,7 @@ import {
 import { useEffect, useId, useRef, useState } from 'react'
 
 import { StateView } from '@/components/feedback/state-view'
+import { HealthcareAssistantIllustration } from '@/components/illustrations/illustrations'
 import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
@@ -807,9 +808,15 @@ export function PatientChatPage() {
                 data={messagesQuery.data}
                 onRetry={() => void messagesQuery.refetch()}
                 empty={
-                  <p className="py-10 text-center text-sm text-muted">
-                    No messages in this conversation yet.
-                  </p>
+                  <div className="flex flex-col items-center gap-2 py-8 text-center">
+                    {/* The healthcare assistant (the CEO design, p2). */}
+                    <div className="w-36">
+                      <HealthcareAssistantIllustration />
+                    </div>
+                    <p className="text-sm text-muted">
+                      No messages in this conversation yet.
+                    </p>
+                  </div>
                 }
               >
                 {(messages) => (

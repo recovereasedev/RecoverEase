@@ -396,6 +396,22 @@ describe('the patient’s Recovery Roadmap', () => {
     expect(screen.getByRole('region', { name: 'Phase 2 — Follow-up and Assessment' })).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: /Walk without crutches/ })).not.toBeInTheDocument()
   })
+
+  it('says a goal’s target date passed, never "Missed" (the doctor’s word)', async () => {
+    api.plans.mockResolvedValue([
+      {
+        ...PLAN,
+        treatment_goal: PLAN.treatment_goal.map((item) =>
+          item.treatment_goal_id === 'g-stairs' ? { ...item, treatment_goal_status: 'missed' } : item,
+        ),
+      },
+    ])
+    renderWith(<PatientRoadmapPage />)
+
+    const phase4 = await screen.findByRole('region', { name: 'Phase 4 — Recovery and Monitoring: Climb one flight of stairs' })
+    expect(within(phase4).getByText('Target date passed')).toBeInTheDocument()
+    expect(screen.queryByText('Missed')).not.toBeInTheDocument()
+  })
 })
 
 describe('the doctor’s roadmap', () => {
