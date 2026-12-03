@@ -2,8 +2,10 @@ import { AuthError, failure, type Caller, type HandlerResult } from '../_shared/
 import {
   buildCheckoutBody,
   paidPaymentOf,
+  parseCheckoutMethod,
   parsePlanCode,
   paymentStateOf,
+  type CheckoutMethod,
   type CheckoutSession,
 } from '../_shared/paymongo.ts'
 
@@ -27,7 +29,7 @@ import {
  */
 
 export type CheckoutRequest =
-  | { action: 'create'; plan: string }
+  | { action: 'create'; plan: string; method: CheckoutMethod }
   | { action: 'check' | 'cancel'; paymentId: string }
 
 export type Quote = {
@@ -67,11 +69,14 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export function validateRequest(body: unknown): CheckoutRequest {
   if (typeof body !== 'object' || body === null) throw new AuthError('Invalid request', 400)
-  const { action, plan, paymentId } = body as Record<string, unknown>
+  const { action, plan, paymentId, method } = body as Record<string, unknown>
   if (action === 'create') {
     const code = parsePlanCode(plan)
     if (!code) throw new AuthError('Choose Basic or Premium', 400)
-    return { action, plan: code }
+    // Pay Now's choice; a checkout without one stays card, as before.
+    const chosen = method === undefined ? 'card' : parseCheckoutMethod(method)
+    if (!chosen) throw new AuthError('Choose a supported payment method', 400)
+    return { action, plan: code, method: chosen }
   }
   if ((action === 'check' || action === 'cancel') && typeof paymentId === 'string' && UUID.test(paymentId)) {
     return { action, paymentId }
@@ -108,6 +113,7 @@ export async function handleCheckout(
           currency: quote.currency,
           successUrl: `${back}?billing=success`,
           cancelUrl: `${back}?billing=cancelled`,
+          method: request.method,
         }),
       )
       if (!session.checkoutUrl) throw new Error('PayMongo returned no checkout URL')

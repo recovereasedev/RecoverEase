@@ -208,10 +208,43 @@ describe('paymongo-checkout', () => {
   }
 
   it('validates the request: a plan name, or a payment id', () => {
-    expect(validateRequest({ action: 'create', plan: 'premium' })).toEqual({ action: 'create', plan: 'premium' })
+    // No method chosen: card, as before Pay Now.
+    expect(validateRequest({ action: 'create', plan: 'premium' })).toEqual({ action: 'create', plan: 'premium', method: 'card' })
     expect(() => validateRequest({ action: 'create', plan: 'enterprise' })).toThrow()
     expect(() => validateRequest({ action: 'check', paymentId: 'x' })).toThrow()
     expect(() => validateRequest(null)).toThrow()
+  })
+
+  it('accepts the two Pay Now methods and refuses anything else', () => {
+    expect(validateRequest({ action: 'create', plan: 'basic', method: 'qr_wallet' })).toEqual({
+      action: 'create',
+      plan: 'basic',
+      method: 'qr_wallet',
+    })
+    expect(validateRequest({ action: 'create', plan: 'basic', method: 'card' })).toMatchObject({ method: 'card' })
+    for (const method of ['gcash', 'shopee_pay', 'cash', '', 1, null]) {
+      expect(() => validateRequest({ action: 'create', plan: 'basic', method })).toThrow(/payment method/i)
+    }
+  })
+
+  it('asks PayMongo for only the chosen method’s payment types', async () => {
+    const types = async (method?: string) => {
+      const deps = fakes()
+      await handleCheckout(admin, { action: 'create', plan: 'basic', ...(method ? { method } : {}) }, deps)
+      const sent = vi.mocked(deps.provider.create).mock.calls[0]![0] as { data: { attributes: Record<string, unknown> } }
+      return sent.data.attributes['payment_method_types']
+    }
+    expect(await types('card')).toEqual(['card'])
+    expect(await types('qr_wallet')).toEqual(['qrph', 'gcash', 'paymaya', 'grab_pay'])
+    expect(await types()).toEqual(['card'])
+  })
+
+  it('refuses an unknown method before quoting or calling PayMongo', async () => {
+    const deps = fakes()
+    const result = await handleCheckout(admin, { action: 'create', plan: 'basic', method: 'bitcoin' }, deps)
+    expect(result.status).toBe(400)
+    expect(deps.store.quote).not.toHaveBeenCalled()
+    expect(deps.provider.create).not.toHaveBeenCalled()
   })
 
   it('refuses doctors, patients and Super Admins', async () => {

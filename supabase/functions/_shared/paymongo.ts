@@ -50,6 +50,24 @@ export function parsePlanCode(value: unknown): CheckoutPlan | null {
   return value === 'basic' || value === 'premium' ? value : null
 }
 
+/**
+ * How the Clinic Admin chose to pay (Pay Now). Each maps to PayMongo
+ * Checkout Session `payment_method_types` values from PayMongo's own
+ * reference (docs.paymongo.com/reference/create-a-checkout): QR Ph and the
+ * e-wallets it documents. `shopee_pay` is left out: PayMongo's reference
+ * and its e-wallet guide spell it differently.
+ */
+export type CheckoutMethod = 'card' | 'qr_wallet'
+
+export const CHECKOUT_METHOD_TYPES: Readonly<Record<CheckoutMethod, readonly string[]>> = {
+  card: ['card'],
+  qr_wallet: ['qrph', 'gcash', 'paymaya', 'grab_pay'],
+}
+
+export function parseCheckoutMethod(value: unknown): CheckoutMethod | null {
+  return value === 'card' || value === 'qr_wallet' ? value : null
+}
+
 /** The Checkout Session body, priced only from what the database quoted. */
 export function buildCheckoutBody(input: {
   planName: string
@@ -57,6 +75,7 @@ export function buildCheckoutBody(input: {
   currency: string
   successUrl: string
   cancelUrl: string
+  method?: CheckoutMethod
 }): Record<string, unknown> {
   return {
     data: {
@@ -69,7 +88,7 @@ export function buildCheckoutBody(input: {
             quantity: 1,
           },
         ],
-        payment_method_types: ['card'],
+        payment_method_types: [...CHECKOUT_METHOD_TYPES[input.method ?? 'card']],
         description: `RecoverEase ${input.planName} plan, one month`,
         success_url: input.successUrl,
         cancel_url: input.cancelUrl,
