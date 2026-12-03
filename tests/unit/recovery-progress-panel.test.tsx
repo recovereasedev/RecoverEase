@@ -331,6 +331,36 @@ describe('the recovery progress panel', () => {
   })
 })
 
+describe('the dose words (the CEO design: the patient never reads "missed")', () => {
+  /** The paragraph whose text includes `text`, across the spans inside it. */
+  const containing = (text: string) =>
+    screen.getByText((_, element) => element?.tagName === 'P' && Boolean(element.textContent?.includes(text)))
+
+  it.each([
+    ['patient', false, 'doses taken ÷ (taken + not taken + skipped)'],
+    ['doctor', true, 'doses taken ÷ (taken + missed + skipped)'],
+  ])('explains the medication figure to the %s', async (_who, live, words) => {
+    const user = userEvent.setup()
+    renderPanel({ live })
+
+    await user.click(await screen.findByText('How is this calculated?'))
+    expect(containing(words)).toBeInTheDocument()
+  })
+
+  it.each([
+    ['patient', false, 'recorded as taken, not taken or skipped yet'],
+    ['doctor', true, 'recorded as taken, missed or skipped yet'],
+  ])('tells the %s when no dose is resolved yet', async (_who, live, words) => {
+    const user = userEvent.setup()
+    api.fetchAllDoses.mockResolvedValue([dose(0, 'pending', 20)])
+    renderPanel({ live })
+
+    await user.click(await screen.findByRole('radio', { name: 'Medication' }))
+    await screen.findByText('No resolved doses')
+    expect(containing(words)).toBeInTheDocument()
+  })
+})
+
 describe('keeping current', () => {
   // The application's own defaults: no refetch on focus unless a query asks.
   const appLikeClient = () =>

@@ -146,7 +146,7 @@ export function RecoveryProgress({
               ) : indicator === 'mood' ? (
                 <MoodChart period={period} summary={summary} logs={logs} />
               ) : indicator === 'medication' ? (
-                <MedicationChart period={period} summary={summary} doses={doses} />
+                <MedicationChart period={period} summary={summary} doses={doses} audience={audience} />
               ) : indicator === 'roadmap' ? (
                 <section aria-label="Recovery roadmap">
                   {plans.isPending ? (
@@ -197,7 +197,7 @@ export function RecoveryProgress({
               <Table2 aria-hidden="true" />
               {isTableOpen ? 'Hide the data table' : 'Show the data table'}
             </Button>
-            <MethodNotes />
+            <MethodNotes audience={audience} />
           </div>
           <div id={tableId} hidden={!isTableOpen}>
             {isTableOpen ? (
@@ -453,14 +453,23 @@ function MoodChart({
   )
 }
 
+/**
+ * A dose that was not taken, in the reader's words: the patient's "not taken"
+ * (the CEO design) or the clinician's "missed". Display only; the stored
+ * status and every figure are the same for both.
+ */
+const NOT_TAKEN_WORD = { patient: 'not taken', doctor: 'missed' } as const
+
 function MedicationChart({
   period,
   summary,
   doses,
+  audience,
 }: {
   period: string
   summary: Summary
   doses: SourceQuery<unknown>
+  audience: 'patient' | 'doctor'
 }) {
   const medication = summary.medication
 
@@ -480,7 +489,7 @@ function MedicationChart({
         <NoData title="No resolved doses">
           None of the {medication.pending}{' '}
           {medication.pending === 1 ? 'dose' : 'doses'} on these days has
-          been recorded as taken, missed or skipped yet.
+          been recorded as taken, {NOT_TAKEN_WORD[audience]} or skipped yet.
         </NoData>
       ) : (
         <DailyChart
@@ -497,7 +506,7 @@ function MedicationChart({
 }
 
 /** How the figures are worked out: the arithmetic, not a warning, so it folds away. */
-function MethodNotes() {
+function MethodNotes({ audience }: { audience: 'patient' | 'doctor' }) {
   return (
     <details className="group min-w-0 flex-1 basis-64 text-sm">
       <summary className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] font-medium text-brand-700 hover:underline">
@@ -518,7 +527,7 @@ function MethodNotes() {
         </p>
         <p>
           <span className="font-medium text-body">Medication.</span> Each bar
-          is one day: doses taken ÷ (taken + missed + skipped). Doses not yet
+          is one day: doses taken ÷ (taken + {NOT_TAKEN_WORD[audience]} + skipped). Doses not yet
           recorded are left out, and a small ring marks a day with no
           resolved dose. The headline counts every resolved dose in the
           period, so it can differ slightly from the average of the bars.
