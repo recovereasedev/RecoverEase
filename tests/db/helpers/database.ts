@@ -240,7 +240,14 @@ const PGLITE_START_PARAMS = [
  * wait never returns, PGlite having one connection to wait with).
  */
 export async function createTestDatabase(
-  options: { anonTablePrivileges?: boolean; stopAfter?: string; extensions?: Extensions; preparedTransactions?: boolean } = {},
+  options: {
+    anonTablePrivileges?: boolean
+    stopAfter?: string
+    extensions?: Extensions
+    preparedTransactions?: boolean
+    /** Keep migration 71's plan-limit triggers on (off by default; see below). */
+    planLimits?: boolean
+  } = {},
 ): Promise<TestDatabase> {
   const db = new PGlite({
     ...(options.extensions ? { extensions: options.extensions } : {}),
@@ -268,6 +275,27 @@ export async function createTestDatabase(
       throw new Error(`Migration ${migration.name} failed: ${reason}`)
     }
   }
+
+  // Migration 71's plan limits hold every clinic to its plan, and the shared
+  // fixture (two active doctors, four patients) predates them on a Free
+  // clinic. Suites about other features run with the three limit triggers
+  // switched off; tests/db/subscription-plan-limits.test.ts (and any suite
+  // passing `planLimits: true`) runs them exactly as production does.
+  const switchOffPlanLimits = async (): Promise<void> => {
+    if (options.planLimits) return
+    await db.exec(`
+      do $$
+      begin
+        if exists (select 1 from pg_trigger where tgname = 'zz_doctor_plan_limit') then
+          alter table public.admin disable trigger zz_admin_plan_limit;
+          alter table public.doctor disable trigger zz_doctor_plan_limit;
+          alter table public.patient disable trigger zz_patient_plan_limit;
+        end if;
+      end
+      $$;
+    `)
+  }
+  await switchOffPlanLimits()
 
   const asService = async <T = Record<string, unknown>>(
     sql: string,
@@ -311,6 +339,9 @@ export async function createTestDatabase(
     const migration = migrations.find((m) => migrationVersion(m.name) === version)
     if (!migration) throw new Error(`No migration with version ${version}`)
     await db.exec(migration.sql)
+    // Applying 71 one step at a time switches its triggers on; keep the
+    // suite's choice.
+    await switchOffPlanLimits()
   }
 
   return {

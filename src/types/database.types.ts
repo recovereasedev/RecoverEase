@@ -1443,6 +1443,12 @@ export type Database = {
           subscription_agreed_price_centavos: number | null
           subscription_created_at: string
           subscription_updated_at: string
+          /** Migration 71. */
+          subscription_max_clinic_admins: number | null
+          subscription_max_active_doctors: number | null
+          subscription_max_active_patients: number | null
+          subscription_complimentary: boolean
+          subscription_assigned_by_user_id: string | null
         }
         Insert: {
           subscription_id?: string
@@ -1610,6 +1616,10 @@ export type Database = {
           plan_billing_interval: string
           plan_sort_order: number
           plan_created_at: string
+          /** Migration 71. Null for Enterprise (set per agreement). */
+          plan_max_clinic_admins: number | null
+          plan_max_active_doctors: number | null
+          plan_max_active_patients: number | null
         }
         Insert: {
           plan_code: string
@@ -1619,6 +1629,9 @@ export type Database = {
           plan_billing_interval: string
           plan_sort_order: number
           plan_created_at?: string
+          plan_max_clinic_admins?: number | null
+          plan_max_active_doctors?: number | null
+          plan_max_active_patients?: number | null
         }
         Update: {
           plan_code?: string
@@ -1628,6 +1641,9 @@ export type Database = {
           plan_billing_interval?: string
           plan_sort_order?: number
           plan_created_at?: string
+          plan_max_clinic_admins?: number | null
+          plan_max_active_doctors?: number | null
+          plan_max_active_patients?: number | null
         }
         Relationships: []
       }
@@ -1793,6 +1809,112 @@ export type Database = {
       }
       clinic_admin_simulate_demo_payment: {
         Args: { p_plan_code: string; p_method: string; p_outcome: string; p_request_id: string }
+        Returns: Json
+      }
+      /** Migration 71: plan limits, assignments, the clinic directory and details. */
+      my_clinic_plan_usage: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      super_admin_clinic_directory: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      super_admin_clinic_detail: {
+        Args: { p_clinic_id: string }
+        Returns: Json
+      }
+      super_admin_assign_clinic_plan: {
+        Args: {
+          p_clinic_id: string
+          p_plan_code: string
+          p_agreed_price_centavos?: number | null
+          p_max_clinic_admins?: number | null
+          p_max_active_doctors?: number | null
+          p_max_active_patients?: number | null
+          p_replace_paid?: boolean
+        }
+        Returns: string
+      }
+      super_admin_create_clinic_with_plan: {
+        Args: {
+          p_clinic_name: string
+          p_clinic_timezone: string
+          p_plan_code?: string
+          p_agreed_price_centavos?: number | null
+          p_max_clinic_admins?: number | null
+          p_max_active_doctors?: number | null
+          p_max_active_patients?: number | null
+        }
+        Returns: string
+      }
+      /** Migration 72: Enterprise requests. */
+      clinic_admin_send_enterprise_message: {
+        Args: { p_body: string }
+        Returns: Json
+      }
+      clinic_admin_enterprise_thread: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      clinic_admin_mark_enterprise_read: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      super_admin_enterprise_inbox: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      super_admin_enterprise_unread_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      super_admin_enterprise_thread: {
+        Args: { p_inquiry_id: string }
+        Returns: Json
+      }
+      super_admin_mark_enterprise_read: {
+        Args: { p_inquiry_id: string }
+        Returns: undefined
+      }
+      super_admin_reply_enterprise: {
+        Args: { p_inquiry_id: string; p_body: string }
+        Returns: Json
+      }
+      super_admin_set_enterprise_status: {
+        Args: { p_inquiry_id: string; p_status: string }
+        Returns: Json
+      }
+      clinic_admin_request_plan: {
+        Args: { p_plan_code: string; p_message?: string | null }
+        Returns: Json
+      }
+      clinic_admin_withdraw_plan_request: {
+        Args: { p_request_id: string }
+        Returns: Json
+      }
+      clinic_admin_plan_requests: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      super_admin_plan_requests: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      super_admin_plan_request_unread_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      super_admin_mark_plan_requests_seen: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      super_admin_approve_plan_request: {
+        Args: { p_request_id: string; p_response?: string | null; p_replace_active?: boolean }
+        Returns: Json
+      }
+      super_admin_decline_plan_request: {
+        Args: { p_request_id: string; p_response?: string | null }
         Returns: Json
       }
       super_admin_demo_payment_activity: {

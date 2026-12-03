@@ -21,6 +21,12 @@ import {
   type Plan,
 } from '@/features/billing/api'
 import { isDemoPaymentSimulatorEnabled, isOnlineCheckoutEnabled } from '@/features/billing/availability'
+import { EnterpriseContact } from '@/features/billing/components/enterprise-contact'
+import { PlanLimitsList } from '@/features/billing/components/plan-limits-list'
+import { PlanRequestDialog } from '@/features/billing/components/plan-request-dialog'
+import { PlanRequestStatus } from '@/features/billing/components/plan-request-status'
+import { fetchMyPlanRequests, requestPlan, withdrawPlanRequest } from '@/features/billing/plan-requests-api'
+import { useMyPlanUsage, usageLabel, type PlanUsage } from '@/features/billing/plan-limits'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { formatCentavos, formatPlanPrice } from '@/lib/money'
 import type { StatusTone } from '@/lib/status'
@@ -116,12 +122,33 @@ export function ClinicSubscriptionSection() {
     enabled: demoBuild,
   })
   const demoAvailable = demoBuild && demo.data === true
+  // Active accounts against the plan's limits (migration 71).
+  const planUsage = useMyPlanUsage().data ?? null
 
   const checkout = useMutation({
     mutationFn: startCheckout,
     onSuccess: ({ checkoutUrl }) => {
       window.location.assign(checkoutUrl)
     },
+  })
+
+  // Basic and Premium requests for the Super Admin (migration 73).
+  const planRequests = useQuery({
+    queryKey: queryKeys.admin.planRequests(),
+    queryFn: fetchMyPlanRequests,
+  })
+  const [requesting, setRequesting] = useState<Plan | null>(null)
+  const refreshRequests = () => queryClient.invalidateQueries({ queryKey: queryKeys.admin.planRequests() })
+  const sendRequest = useMutation({
+    mutationFn: ({ plan, message }: { plan: 'basic' | 'premium'; message: string }) => requestPlan(plan, message),
+    onSuccess: () => {
+      setRequesting(null)
+      void refreshRequests()
+    },
+  })
+  const withdraw = useMutation({
+    mutationFn: (requestId: string) => withdrawPlanRequest(requestId),
+    onSuccess: () => void refreshRequests(),
   })
 
   const toFree = useMutation({
@@ -164,6 +191,24 @@ export function ClinicSubscriptionSection() {
   if (billing.isPending) return <LoadingState label="Loading your plan…" />
   if (billing.isError) return <ErrorState error={billing.error} onRetry={() => void billing.refetch()} />
 
+  const current = billing.data.current
+  const latestRequest = planRequests.data?.[0]
+  // A paid Basic or Premium still running: approval could never replace it,
+  // so the database refuses a request (migration 73) and none is offered.
+  const paidRunning =
+    (current?.planCode === 'basic' || current?.planCode === 'premium') &&
+    !current.complimentary &&
+    current.periodEnd !== null &&
+    new Date(current.periodEnd).getTime() > Date.now()
+  const requestState: RequestState = paidRunning
+    ? 'hidden'
+    : planRequests.data?.some((r) => r.status === 'pending')
+      ? 'pending'
+      : planRequests.isPending
+        ? 'hidden'
+        : 'available'
+  const currentPlanName = billing.data.plans.find((p) => p.code === current?.planCode)?.name ?? 'Free'
+
   return (
     <PageSection
       title="Subscription"
@@ -194,7 +239,14 @@ export function ClinicSubscriptionSection() {
           </Notice>
         ) : null}
 
-        <CurrentPlan billing={billing.data} />
+        <CurrentPlan billing={billing.data} usage={planUsage} />
+
+        <PlanRequestStatus
+          request={latestRequest}
+          isWithdrawing={withdraw.isPending}
+          withdrawError={withdraw.error?.message ?? null}
+          onWithdraw={(id) => withdraw.mutate(id)}
+        />
 
         <ul className="grid gap-3 sm:grid-cols-2" aria-label="Plans">
           {billing.data.plans.map((plan) => (
@@ -206,7 +258,16 @@ export function ClinicSubscriptionSection() {
                 checkoutEnabled={checkoutEnabled}
                 demoAvailable={demoAvailable}
                 confirmingFree={confirmingFree}
-                currentIsPaid={billing.data.current?.planCode === 'basic' || billing.data.current?.planCode === 'premium'}
+                currentIsPaid={
+                  (billing.data.current?.planCode === 'basic' || billing.data.current?.planCode === 'premium') &&
+                  !billing.data.current.complimentary
+                }
+                usage={planUsage}
+                requestState={requestState}
+                onRequest={() => {
+                  sendRequest.reset()
+                  setRequesting(plan)
+                }}
                 onSubscribe={(code) => checkout.mutate(code)}
                 onChooseFree={() => (confirmingFree ? toFree.mutate() : setConfirmingFree(true))}
                 onCancelFree={() => setConfirmingFree(false)}
@@ -216,6 +277,20 @@ export function ClinicSubscriptionSection() {
         </ul>
 
         <RecentPayments billing={billing.data} />
+
+        {requesting && (requesting.code === 'basic' || requesting.code === 'premium') ? (
+          <PlanRequestDialog
+            plan={requesting}
+            currentPlanName={currentPlanName}
+            isRenewal={current?.planCode === requesting.code}
+            isSubmitting={sendRequest.isPending}
+            error={sendRequest.error?.message ?? null}
+            onSubmit={(message) =>
+              sendRequest.mutate({ plan: requesting.code as 'basic' | 'premium', message })
+            }
+            onClose={() => setRequesting(null)}
+          />
+        ) : null}
       </div>
     </PageSection>
   )
@@ -239,7 +314,7 @@ function ReturnNotice({ state }: { state: ReturnState }) {
   }
 }
 
-function CurrentPlan({ billing }: { billing: ClinicBilling }) {
+function CurrentPlan({ billing, usage }: { billing: ClinicBilling; usage: PlanUsage | null }) {
   const current = billing.current
   const plan = billing.plans.find((p) => p.code === current?.planCode)
   if (!current || !plan) {
@@ -256,11 +331,35 @@ function CurrentPlan({ billing }: { billing: ClinicBilling }) {
         {plan.code === 'enterprise' && current.agreedPriceCentavos !== null
           ? `Agreed price ${formatCentavos(current.agreedPriceCentavos)}`
           : formatPlanPrice(plan)}
-        {current.periodEnd ? ` · paid until ${formatDate(current.periodEnd)}` : ''}
+        {current.periodEnd
+          ? current.complimentary
+            ? ` · complimentary until ${formatDate(current.periodEnd)}, then Free unless renewed`
+            : ` · paid until ${formatDate(current.periodEnd)}`
+          : ''}
       </p>
+      {current.complimentary ? (
+        <p className="mt-1 text-sm text-muted">Given by RecoverEase without payment.</p>
+      ) : null}
+      {usage ? (
+        <ul className="mt-3 grid gap-1 text-sm text-body sm:grid-cols-3" aria-label="Accounts on this plan">
+          <li data-numeric>{usageLabel(usage, 'clinic_admin')}</li>
+          <li data-numeric>{usageLabel(usage, 'doctor')}</li>
+          <li data-numeric>{usageLabel(usage, 'patient')}</li>
+        </ul>
+      ) : null}
+      {usage?.overLimit ? (
+        <Notice tone="warning" title="Over your plan's limits" className="mt-3">
+          Your clinic has more active accounts than the {usage.planName} plan allows. Nobody has been removed and every
+          record is kept, but no account can be added or reactivated until the clinic is within its limits. Upgrade, or
+          deactivate accounts you no longer need.
+        </Notice>
+      ) : null}
     </Card>
   )
 }
+
+/** Whether Basic and Premium offer a request (migration 73). */
+type RequestState = 'available' | 'pending' | 'hidden'
 
 function PlanCard(props: {
   plan: Plan
@@ -270,6 +369,9 @@ function PlanCard(props: {
   demoAvailable: boolean
   confirmingFree: boolean
   currentIsPaid: boolean
+  usage: PlanUsage | null
+  requestState: RequestState
+  onRequest: () => void
   onSubscribe: (code: 'basic' | 'premium') => void
   onChooseFree: () => void
   onCancelFree: () => void
@@ -282,27 +384,43 @@ function PlanCard(props: {
         {isCurrent ? <Badge tone="info">Current plan</Badge> : null}
       </div>
       <p className="mt-1 text-sm text-body" data-numeric>{formatPlanPrice(plan)}</p>
+      <PlanLimitsList plan={plan} />
       <div className="mt-auto pt-4">
-        {(plan.code === 'basic' || plan.code === 'premium') && props.demoAvailable ? (
-          <Link
-            to={`/admin/settings/checkout?plan=${plan.code}`}
-            className={buttonVariants({ size: 'sm', variant: isCurrent ? 'outline' : 'primary' })}
-          >
-            {isCurrent ? 'Renew for one more month' : `Subscribe to ${plan.name}`}
-          </Link>
-        ) : null}
-        {(plan.code === 'basic' || plan.code === 'premium') && !props.demoAvailable && !props.checkoutEnabled ? (
-          <p className="text-sm text-muted">Online payment is not available yet. Contact RecoverEase to change plans.</p>
-        ) : null}
-        {(plan.code === 'basic' || plan.code === 'premium') && !props.demoAvailable && props.checkoutEnabled ? (
-          <Button
-            size="sm"
-            variant={isCurrent ? 'outline' : 'primary'}
-            disabled={isBusy}
-            onClick={() => props.onSubscribe(plan.code as 'basic' | 'premium')}
-          >
-            {isCurrent ? 'Renew for one more month' : `Subscribe to ${plan.name}`}
-          </Button>
+        {plan.code === 'basic' || plan.code === 'premium' ? (
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {props.demoAvailable ? (
+                <Link
+                  to={`/admin/settings/checkout?plan=${plan.code}`}
+                  className={buttonVariants({ size: 'sm', variant: isCurrent ? 'outline' : 'primary' })}
+                >
+                  {isCurrent ? 'Renew for one more month' : `Subscribe to ${plan.name}`}
+                </Link>
+              ) : props.checkoutEnabled ? (
+                <Button
+                  size="sm"
+                  variant={isCurrent ? 'outline' : 'primary'}
+                  disabled={isBusy}
+                  onClick={() => props.onSubscribe(plan.code as 'basic' | 'premium')}
+                >
+                  {isCurrent ? 'Renew for one more month' : `Subscribe to ${plan.name}`}
+                </Button>
+              ) : null}
+              {props.requestState === 'available' ? (
+                <Button
+                  size="sm"
+                  // Beside Subscribe it is the quieter action; alone it is the card's action.
+                  variant={props.demoAvailable || props.checkoutEnabled || isCurrent ? 'outline' : 'primary'}
+                  onClick={props.onRequest}
+                >
+                  {isCurrent ? 'Request another month' : `Request ${plan.name}`}
+                </Button>
+              ) : null}
+            </div>
+            {props.requestState === 'pending' ? (
+              <p className="text-sm text-muted">A plan request is waiting for review.</p>
+            ) : null}
+          </div>
         ) : null}
         {plan.code === 'free' && !isCurrent ? (
           props.confirmingFree ? (
@@ -310,6 +428,7 @@ function PlanCard(props: {
               {props.currentIsPaid ? (
                 <p className="text-sm text-body">The rest of your paid month is given up and not refunded.</p>
               ) : null}
+              <FreeDowngradeWarning plan={plan} usage={props.usage} />
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" disabled={isBusy} onClick={props.onChooseFree}>
                   Yes, switch to Free
@@ -325,11 +444,27 @@ function PlanCard(props: {
             </Button>
           )
         ) : null}
-        {plan.code === 'enterprise' && !isCurrent ? (
-          <p className="text-sm text-muted">Priced per agreement. Contact RecoverEase.</p>
-        ) : null}
+        {plan.code === 'enterprise' ? <EnterpriseContact isCurrent={isCurrent} /> : null}
       </div>
     </Card>
+  )
+}
+
+/** Moving to Free while over its limits removes nobody, but blocks adding. */
+function FreeDowngradeWarning({ plan, usage }: { plan: Plan; usage: PlanUsage | null }) {
+  if (!usage || !plan.limits) return null
+  const over = [
+    [usage.usage.clinicAdmins, plan.limits.clinicAdmins, 'Clinic Admins'],
+    [usage.usage.activeDoctors, plan.limits.activeDoctors, 'active doctors'],
+    [usage.usage.activePatients, plan.limits.activePatients, 'active patients'],
+  ].filter(([used, max]) => typeof max === 'number' && (used as number) > max)
+  if (over.length === 0) return null
+  return (
+    <p className="text-sm text-body">
+      Free allows {over.map(([, max, noun]) => `${max} ${noun}`).join(', ')}; your clinic has{' '}
+      {over.map(([used, , noun]) => `${used} ${noun}`).join(', ')}. Nobody is removed, but no account can be added or
+      reactivated until the clinic is within Free's limits.
+    </p>
   )
 }
 

@@ -56,9 +56,10 @@ export function AddClinicAdminDialog({
       email: string
     }) => createClinicAdmin(input),
     onSuccess: (result, input) => {
-      // The clinic's Clinic Admin count changes.
+      // The clinic's Clinic Admin count, its directory row and its details
+      // (plan usage, migration 71) all change.
       void queryClient.invalidateQueries({
-        queryKey: queryKeys.platform.clinics(),
+        queryKey: queryKeys.platform.all,
       })
       setAdded({
         ...result,

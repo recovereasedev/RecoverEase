@@ -1,4 +1,5 @@
-import { Bell, LogOut, Menu, X } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { Bell, Inbox, LogOut, Menu, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 
@@ -12,7 +13,11 @@ import { BrandLockup, BrandWordmark } from '@/components/layout/brand'
 import { ThemeControl } from '@/components/layout/theme-control'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/features/auth/auth-context'
+import { useQueryKeys } from '@/features/auth/use-query-keys'
+import { EnterpriseUnreadBadge } from '@/features/billing/components/enterprise-unread-badge'
+import { PlanRequestsUnreadBadge } from '@/features/platform/components/plan-requests-unread-badge'
 import { useUnreadNotificationCount } from '@/features/notifications/hooks'
+import { fetchEnterpriseUnreadCount } from '@/features/platform/subscriptions-api'
 import { ReminderTray } from '@/features/reminders/components/reminder-tray'
 import type { UserRole } from '@/features/auth/types'
 import { cn, initialsFromName } from '@/lib/utils'
@@ -57,7 +62,7 @@ function navLinkClasses(isActive: boolean): string {
   )
 }
 
-function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
+export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const { user } = useAuth()
   const labelId = useId()
   if (!user) return null
@@ -103,6 +108,8 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
                         aria-hidden="true"
                       />
                       {item.label}
+                      {item.badge === 'enterprise_unread' ? <EnterpriseUnreadBadge /> : null}
+                      {item.badge === 'plan_requests_unread' ? <PlanRequestsUnreadBadge /> : null}
                     </>
                   )}
                 </NavLink>
@@ -117,13 +124,41 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 
 function NotificationBell({ to }: { to: string }) {
   const { data: unread = 0 } = useUnreadNotificationCount()
+  return <CountBell to={to} unread={unread} label="Notifications" icon={Bell} />
+}
 
+/**
+ * The Super Admin has no notifications, but Enterprise requests arrive
+ * in-app only (migration 72): the console's bell counts the unread ones.
+ * Zero outside a verified session, never an error.
+ */
+function EnterpriseRequestsBell() {
+  const queryKeys = useQueryKeys()
+  const { data: unread = 0 } = useQuery({
+    queryKey: queryKeys.platform.enterpriseUnread(),
+    queryFn: fetchEnterpriseUnreadCount,
+    refetchInterval: 60_000,
+  })
+  return <CountBell to="/platform/enterprise" unread={unread} label="Enterprise requests" icon={Inbox} />
+}
+
+function CountBell({
+  to,
+  unread,
+  label,
+  icon: Icon,
+}: {
+  to: string
+  unread: number
+  label: string
+  icon: LucideIcon
+}) {
   return (
     <Link
       to={to}
       className="relative inline-flex size-11 items-center justify-center rounded-[var(--radius-md)] text-body transition-colors hover:bg-neutral-100 hover:text-heading"
     >
-      <Bell className="size-5" aria-hidden="true" />
+      <Icon className="size-5" aria-hidden="true" />
       {unread > 0 ? (
         <span
           aria-hidden="true"
@@ -135,11 +170,7 @@ function NotificationBell({ to }: { to: string }) {
       ) : null}
       {/* The count is in the accessible name rather than only in the badge,
           so it is announced instead of being a purely visual cue. */}
-      <span className="sr-only">
-        {unread > 0
-          ? `Notifications, ${unread} unread`
-          : 'Notifications, none unread'}
-      </span>
+      <span className="sr-only">{unread > 0 ? `${label}, ${unread} unread` : `${label}, none unread`}</span>
     </Link>
   )
 }
@@ -420,9 +451,9 @@ export function AppShell() {
               wordmark; the portal is named once, in the portal's accent. */}
 
           <div className="ml-auto flex items-center gap-1 sm:gap-3">
-            {notificationsHref ? (
+            {notificationsHref || user.role === 'super_admin' ? (
               <>
-                <NotificationBell to={notificationsHref} />
+                {notificationsHref ? <NotificationBell to={notificationsHref} /> : <EnterpriseRequestsBell />}
 
                 <span
                   aria-hidden="true"

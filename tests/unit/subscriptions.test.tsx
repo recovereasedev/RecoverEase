@@ -34,6 +34,12 @@ vi.mock('@/features/platform/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/platform/api')>()),
   ...platform,
 }))
+// Usage against the plan's limits (migration 71); none unless a test sets it.
+const usageState = vi.hoisted(() => ({ value: null as unknown }))
+vi.mock('@/features/billing/plan-limits', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/billing/plan-limits')>()),
+  useMyPlanUsage: () => ({ data: usageState.value }),
+}))
 vi.mock('@/features/auth/use-query-keys', async () => {
   const { queryKeysFor } = await import('@/lib/query-keys')
   return { useQueryKeys: () => queryKeysFor('user-1') }
@@ -47,6 +53,7 @@ const { SubscriptionOverviewSection, SUBSCRIPTION_REFRESH_MS } = await import(
 const { ClinicSubscriptionSection } = await import(
   '@/features/billing/components/clinic-subscription-section'
 )
+const { parsePlanUsage } = await import('@/features/billing/plan-limits')
 
 function renderWith(node: ReactNode, path = '/admin/settings') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
@@ -229,6 +236,7 @@ describe('the Clinic Admin’s plan', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     availability.enabled = true
+    usageState.value = null
   })
 
   it('shows the four plans, the current one, and the paid choices', async () => {
@@ -352,7 +360,7 @@ describe('the Clinic Admin’s plan', () => {
       availability.enabled = false
     })
 
-    it('offers no Subscribe or Renew button and says why; the plans, prices and Free stay', async () => {
+    it('offers no Subscribe, Renew or Request button over a running paid plan; the plans, prices and Free stay', async () => {
       billing.fetchClinicBilling.mockResolvedValue({
         ...onFree,
         current: { ...onFree.current, planCode: 'basic', periodEnd: '2026-12-27T00:00:00Z' },
@@ -364,7 +372,10 @@ describe('the Clinic Admin’s plan', () => {
       expect(within(plans).getByText('₱2,499.00 / month')).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /Subscribe to/ })).toBeNull()
       expect(screen.queryByRole('button', { name: /Renew/ })).toBeNull()
-      expect(within(plans).getAllByText('Online payment is not available yet. Contact RecoverEase to change plans.')).toHaveLength(2)
+      // Migration 73: the misleading sentence is gone. A paid Basic is still
+      // running, so no request is offered either (approval could not replace it).
+      expect(screen.queryByText(/Online payment is not available yet/)).toBeNull()
+      expect(screen.queryByRole('button', { name: /^Request / })).toBeNull()
       expect(screen.getByRole('button', { name: 'Switch to Free' })).toBeEnabled()
       expect(screen.queryByText(/PayMongo test-mode only/)).toBeNull()
       expect(billing.startCheckout).not.toHaveBeenCalled()
@@ -394,5 +405,64 @@ describe('the Clinic Admin’s plan', () => {
     renderWith(<ClinicSubscriptionSection />)
     await userEvent.click(await screen.findByRole('button', { name: /try again/i }))
     expect(await screen.findByRole('list', { name: 'Plans' })).toBeInTheDocument()
+  })
+})
+
+/**
+ * Settings → Subscription with migration 71 applied, and without it (finding
+ * I2): fetchClinicBilling then returns `limits: null` for every plan, and
+ * my_clinic_plan_usage does not exist, so there is no usage either.
+ */
+describe('the Clinic Admin’s plan, with and without migration 71', () => {
+  const withLimits = (limits: [number | null, number | null, number | null]) => ({
+    clinicAdmins: limits[0],
+    activeDoctors: limits[1],
+    activePatients: limits[2],
+  })
+  const MIGRATED_PLANS = [
+    { ...PLANS[0], limits: withLimits([1, 1, 10]) },
+    { ...PLANS[1], limits: withLimits([2, 5, 50]) },
+    { ...PLANS[2], limits: withLimits([5, 15, 250]) },
+    { ...PLANS[3], limits: withLimits([null, null, null]) },
+  ]
+  const UNMIGRATED_PLANS = PLANS.map((plan) => ({ ...plan, limits: null }))
+  const current = { ...onFree.current, complimentary: false }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    availability.enabled = true
+    usageState.value = null
+  })
+
+  it('migrated: lists each plan’s limits and warns when the clinic is over them', async () => {
+    usageState.value = parsePlanUsage({
+      plan_code: 'free',
+      plan_name: 'Free',
+      limits: { clinic_admins: 1, active_doctors: 1, active_patients: 10 },
+      usage: { clinic_admins: 1, active_doctors: 10, active_patients: 11 },
+      can_add: { clinic_admin: false, doctor: false, patient: false },
+      over_limit: true,
+    })
+    billing.fetchClinicBilling.mockResolvedValue({ ...onFree, plans: MIGRATED_PLANS, current })
+    renderWith(<ClinicSubscriptionSection />)
+
+    const free = await screen.findByRole('list', { name: 'Free limits' })
+    expect(within(free).getByText('10 active patients')).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Enterprise limits' })).toHaveTextContent(/set in your agreement/)
+    expect(screen.getByText("Over your plan's limits")).toBeInTheDocument()
+  })
+
+  it('not migrated: shows the plans, with no limits, no "per agreement" and no warning', async () => {
+    billing.fetchClinicBilling.mockResolvedValue({ ...onFree, plans: UNMIGRATED_PLANS, current })
+    renderWith(<ClinicSubscriptionSection />)
+
+    const plans = await screen.findByRole('list', { name: 'Plans' })
+    expect(within(plans).getAllByRole('heading').map((h) => h.textContent)).toEqual(['Free', 'Basic', 'Premium', 'Enterprise'])
+    expect(within(plans).getByText('Current plan')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Subscribe to Basic' })).toBeEnabled()
+    expect(screen.queryByRole('list', { name: /limits$/ })).toBeNull()
+    expect(screen.queryByText(/set in your agreement/)).toBeNull()
+    expect(screen.queryByText(/Over your plan/)).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })

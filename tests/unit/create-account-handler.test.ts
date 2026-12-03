@@ -58,6 +58,7 @@ function store(overrides: Partial<AccountStore> = {}) {
   const base: AccountStore = {
     clinicOfAdmin: vi.fn(record('clinicOfAdmin', async () => 'clinic-a')),
     doctorOf: vi.fn(record('doctorOf', async () => ({ docId: 'doc-1', isActive: true }))),
+    checkPlanCapacity: vi.fn(record('checkPlanCapacity', async () => undefined)),
     createLogin: vi.fn(record('createLogin', async () => 'new-user')),
     deleteLogin: vi.fn(record('deleteLogin', async () => undefined)),
     insertAccount: vi.fn(record('insertAccount', async () => undefined)),
@@ -191,6 +192,42 @@ describe('create-account', () => {
         const { store: s, calls } = store()
         expect((await createAccount(caller, newPatient, s, password)).status).toBe(403)
         expect(calls).toEqual([])
+      }
+    })
+  })
+
+  describe('the clinic’s plan limit (migration 71)', () => {
+    const full = () =>
+      vi.fn(async () => {
+        throw new AuthError('This clinic’s Free plan allows 1 active doctor, and it has 1.', 409)
+      })
+
+    it('asks about room in the administrator’s clinic before the doctor’s login exists', async () => {
+      const { store: s, calls } = store()
+      expect((await createAccount(admin, newDoctor, s, password)).status).toBe(201)
+      expect(s.checkPlanCapacity).toHaveBeenCalledWith('doctor', { clinicId: 'clinic-a' })
+      expect(calls.indexOf('checkPlanCapacity')).toBeLessThan(calls.indexOf('createLogin'))
+    })
+
+    it('asks about room in the registering doctor’s clinic before the patient’s login exists', async () => {
+      const { store: s, calls } = store()
+      expect((await createAccount(doctor, newPatient, s, password)).status).toBe(201)
+      expect(s.checkPlanCapacity).toHaveBeenCalledWith('patient', { docId: 'doc-1' })
+      expect(calls.indexOf('checkPlanCapacity')).toBeLessThan(calls.indexOf('createLogin'))
+    })
+
+    it('creates no login when the clinic is full, and says why', async () => {
+      for (const [caller, request] of [
+        [admin, newDoctor],
+        [doctor, newPatient],
+      ] as const) {
+        const { store: s, calls } = store({ checkPlanCapacity: full() })
+        expect(await createAccount(caller, request, s, password)).toEqual({
+          status: 409,
+          body: { error: 'This clinic’s Free plan allows 1 active doctor, and it has 1.' },
+        })
+        expect(calls).not.toContain('createLogin')
+        expect(calls).not.toContain('deleteLogin')
       }
     })
   })
@@ -366,7 +403,7 @@ describe('create-account', () => {
     })
   })
 
-  describe('the database\u2019s refusals', () => {
+  describe('the database’s refusals', () => {
     it.each([
       ['42501', 403],
       ['P0002', 404],
@@ -377,6 +414,14 @@ describe('create-account', () => {
       const refusal = refusalFromDatabase({ code, message: 'Written for the reader' })
       expect(refusal).toBeInstanceOf(AuthError)
       expect(refusal).toMatchObject({ status, message: 'Written for the reader' })
+    })
+
+    it('answer a full clinic (the plan limit, migration 71) with 409 and its own message', () => {
+      expect(
+        refusalFromDatabase({ code: 'P0001', hint: 'plan_limit_reached:clinic_admin', message: 'Free allows 1 Clinic Admin.' }),
+      ).toMatchObject({ status: 409, message: 'Free allows 1 Clinic Admin.' })
+      // P0001 without that hint is not a plan limit: it fails closed.
+      expect(refusalFromDatabase({ code: 'P0001', message: 'Something else' })).toMatchObject({ status: 503 })
     })
 
     it('fail closed with a plain message for anything else, such as a missing function', () => {

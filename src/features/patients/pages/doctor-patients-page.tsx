@@ -15,6 +15,8 @@ import {
   THead,
   TR,
 } from '@/components/ui/data-table'
+import { PlanLimitNotice } from '@/features/billing/components/plan-limit-notice'
+import { limitReachedMessage, useMyPlanUsage } from '@/features/billing/plan-limits'
 import { RegisterAccountDialog } from '@/features/patients/components/register-account-dialog'
 import { useMyPatients } from '@/features/patients/hooks'
 import { useDocumentTitle } from '@/hooks/use-document-title'
@@ -55,6 +57,12 @@ export function DoctorPatientsPage() {
     )
   }, [patientsQuery.data, search])
 
+  // The clinic's plan (migration 71): at its limit the database refuses a
+  // new patient account, so the button says so first.
+  const planUsage = useMyPlanUsage().data
+  const patientLimitReached =
+    limitReachedMessage(planUsage, 'patient', '') !== null
+
   return (
     <>
       <PageHeader
@@ -63,6 +71,8 @@ export function DoctorPatientsPage() {
         actions={
           <Button
             className="max-sm:w-full"
+            disabled={patientLimitReached}
+            aria-describedby={patientLimitReached ? 'patient-plan-limit' : undefined}
             onClick={() => setRegisterOpen(true)}
           >
             <UserPlus aria-hidden="true" />
@@ -70,6 +80,14 @@ export function DoctorPatientsPage() {
           </Button>
         }
       />
+
+      <div id="patient-plan-limit">
+        <PlanLimitNotice
+          usage={planUsage}
+          kind="patient"
+          upgradeHint="Ask your Clinic Admin to upgrade the clinic's plan."
+        />
+      </div>
 
       <RegisterAccountDialog
         mode="patient"

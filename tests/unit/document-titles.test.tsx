@@ -79,6 +79,9 @@ const ROUTES: { path: string; page: string; file: string; title: string | null }
   // Platform (Super Admin).
   { path: '/platform', page: 'PlatformOverviewPage', file: 'platform/pages/platform-overview-page.tsx', title: 'Platform Overview' },
   { path: '/platform/clinics', page: 'PlatformClinicsPage', file: 'platform/pages/platform-clinics-page.tsx', title: 'Clinics' },
+  { path: '/platform/clinics/:clinicId', page: 'PlatformClinicDetailPage', file: 'platform/pages/platform-clinic-detail-page.tsx', title: 'Clinic Details' },
+  { path: '/platform/enterprise', page: 'PlatformEnterprisePage', file: 'platform/pages/platform-enterprise-page.tsx', title: 'Enterprise Requests' },
+  { path: '/platform/plan-requests', page: 'PlatformPlanRequestsPage', file: 'platform/pages/platform-plan-requests-page.tsx', title: 'Plan Requests' },
   { path: '/platform/announcements', page: 'PlatformAnnouncementsPage', file: 'platform/pages/platform-announcements-page.tsx', title: 'Platform Announcements' },
   { path: '/platform/audit', page: 'PlatformAuditPage', file: 'platform/pages/platform-audit-page.tsx', title: 'Platform Audit Log' },
 ]

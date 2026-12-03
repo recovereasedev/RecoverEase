@@ -7,6 +7,8 @@ import { StatusBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody } from '@/components/ui/card'
 import { Notice } from '@/components/ui/notice'
+import { PlanLimitNotice } from '@/features/billing/components/plan-limit-notice'
+import { limitReachedMessage, useMyPlanUsage } from '@/features/billing/plan-limits'
 import type { Doctor } from '@/features/patients/api'
 import { EditDoctorDialog } from '@/features/patients/components/edit-doctor-dialog'
 import { ReassignPatientsDialog } from '@/features/patients/components/reassign-patients-dialog'
@@ -54,6 +56,11 @@ export function AdminDoctorsPage() {
   const doctorsQuery = useAllDoctors()
   const setActive = useSetDoctorActive()
   const [isRegisterOpen, setRegisterOpen] = useState(false)
+  // The clinic's plan (migration 71): at its limit, registering and
+  // reactivating are refused by the database, so the buttons say so first.
+  const planUsage = useMyPlanUsage().data
+  const doctorLimitReached =
+    limitReachedMessage(planUsage, 'doctor', '') !== null
 
   return (
     <>
@@ -63,6 +70,8 @@ export function AdminDoctorsPage() {
         actions={
           <Button
             className="max-sm:w-full"
+            disabled={doctorLimitReached}
+            aria-describedby={doctorLimitReached ? 'doctor-plan-limit' : undefined}
             onClick={() => setRegisterOpen(true)}
           >
             <UserPlus aria-hidden="true" />
@@ -70,6 +79,20 @@ export function AdminDoctorsPage() {
           </Button>
         }
       />
+
+      <div id="doctor-plan-limit">
+        <PlanLimitNotice
+          usage={planUsage}
+          kind="doctor"
+          upgradeHint="Upgrade in Settings → Subscription, or deactivate a doctor first."
+        />
+      </div>
+
+      {setActive.error ? (
+        <Notice tone="danger" live="assertive" className="mb-4">
+          {setActive.error.message}
+        </Notice>
+      ) : null}
 
       <RegisterAccountDialog
         mode="doctor"
@@ -273,6 +296,9 @@ export function AdminDoctorsPage() {
                             doctor.doc_is_active ? 'secondary' : 'primary'
                           }
                           isLoading={isMutating}
+                          // Reactivating adds an active doctor: not past the
+                          // plan's limit (the database refuses it anyway).
+                          disabled={!doctor.doc_is_active && doctorLimitReached}
                           onClick={() =>
                             setActive.mutate({
                               doctorId: doctor.doc_id,

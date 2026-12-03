@@ -70,7 +70,7 @@ const ROUTES: Record<Role, readonly string[]> = {
     '/admin/settings',
     '/admin/profile',
   ],
-  super_admin: ['/platform', '/platform/clinics', '/platform/announcements', '/platform/audit'],
+  super_admin: ['/platform', '/platform/clinics', '/platform/plan-requests', '/platform/announcements', '/platform/audit'],
 }
 
 const shots = process.env['LAYOUT_SHOTS']

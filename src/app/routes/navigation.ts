@@ -4,8 +4,10 @@ import {
   Building2,
   CalendarDays,
   CalendarRange,
+  ClipboardCheck,
   ClipboardList,
   FileBarChart,
+  Inbox,
   LayoutDashboard,
   Megaphone,
   MessageCircle,
@@ -33,6 +35,13 @@ export type NavItem = {
   shortLabel?: string
   /** Matches nested routes, e.g. /doctor/patients/:id under "Patients". */
   matchPrefix?: boolean
+  /**
+   * A count shown beside the label. `enterprise_unread`: replies from
+   * RecoverEase in the clinic's Enterprise conversation (migration 72), which
+   * live under Settings → Subscription. `plan_requests_unread`: Basic and
+   * Premium requests the Super Admin has not seen yet (migration 73).
+   */
+  badge?: 'enterprise_unread' | 'plan_requests_unread'
 }
 
 export type NavSection = {
@@ -171,7 +180,7 @@ const ADMIN_NAV: NavSection[] = [
     heading: 'System',
     items: [
       { label: 'Audit log', to: '/admin/audit', icon: ScrollText },
-      { label: 'Settings', to: '/admin/settings', icon: Settings },
+      { label: 'Settings', to: '/admin/settings', icon: Settings, badge: 'enterprise_unread' },
       { label: 'My profile', to: '/admin/profile', icon: User },
     ],
   },
@@ -186,7 +195,20 @@ const PLATFORM_NAV: NavSection[] = [
   {
     items: [
       { label: 'Overview', to: '/platform', icon: LayoutDashboard },
-      { label: 'Clinics', to: '/platform/clinics', icon: Building2 },
+      { label: 'Clinics', to: '/platform/clinics', icon: Building2, matchPrefix: true },
+      {
+        label: 'Enterprise requests',
+        shortLabel: 'Requests',
+        to: '/platform/enterprise',
+        icon: Inbox,
+      },
+      {
+        label: 'Plan requests',
+        shortLabel: 'Plans',
+        to: '/platform/plan-requests',
+        icon: ClipboardCheck,
+        badge: 'plan_requests_unread',
+      },
       {
         label: 'Announcements',
         shortLabel: 'Notices',

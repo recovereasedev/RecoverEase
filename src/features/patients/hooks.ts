@@ -50,6 +50,7 @@ export function useUpdatePatient(patientId: string) {
       updatePatient(patientId, changes),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.patients.all })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.planUsage() })
     },
   })
 }
@@ -71,6 +72,7 @@ export function useSetDoctorActive() {
       setDoctorActive(input.doctorId, input.isActive),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.doctors.all })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.planUsage() })
     },
   })
 }

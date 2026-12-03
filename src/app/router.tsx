@@ -190,6 +190,9 @@ export const router = createBrowserRouter([
   protectedSection('super_admin', [
     { index: true, element: <Page.PlatformOverviewPage /> },
     { path: 'clinics', element: <Page.PlatformClinicsPage /> },
+    { path: 'clinics/:clinicId', element: <Page.PlatformClinicDetailPage /> },
+    { path: 'enterprise', element: <Page.PlatformEnterprisePage /> },
+    { path: 'plan-requests', element: <Page.PlatformPlanRequestsPage /> },
     { path: 'announcements', element: <Page.PlatformAnnouncementsPage /> },
     { path: 'audit', element: <Page.PlatformAuditPage /> },
   ]),

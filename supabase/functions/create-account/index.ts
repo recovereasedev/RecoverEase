@@ -40,10 +40,18 @@ import {
  * confirms their session was verified with an authenticator app. Deployed
  * before migration 33, it is refused before any login is created.
  *
+ * Deploy only once migration 71 is applied: registering a doctor or patient
+ * first asks `plan_capacity_check`, and without it every such registration
+ * is refused (503) before any login is created.
+ *
  * Deploy:
  *   supabase functions deploy create-account
  *   supabase secrets set ALLOWED_ORIGINS="https://your-app.vercel.app"
  */
+
+/** The clinic's plan has no room (migration 71): P0001 with this hint. */
+const isPlanLimit = (error: { hint?: string | null } | null | undefined): boolean =>
+  typeof error?.hint === 'string' && error.hint.startsWith('plan_limit_reached')
 
 function accountStore(
   admin: SupabaseClient,
@@ -71,6 +79,19 @@ function accountStore(
       return data
         ? { docId: data.doc_id as string, isActive: data.doc_is_active as boolean }
         : null
+    },
+
+    async checkPlanCapacity(kind, target) {
+      const { error } = await admin.rpc('plan_capacity_check', {
+        p_kind: kind,
+        p_clinic_id: 'clinicId' in target ? target.clinicId : null,
+        p_doc_id: 'docId' in target ? target.docId : null,
+      })
+      if (!error) return
+      if (isPlanLimit(error)) throw new AuthError(error.message, 409)
+      // Migration 71 not applied, or the database unreachable: fail closed,
+      // before any login exists.
+      throw new AuthError('Accounts cannot be added right now. Nothing was created.', 503)
     },
 
     async createLogin(email, password) {
@@ -125,7 +146,7 @@ function accountStore(
         })
         .select('doc_id')
         .single()
-      if (error) throw new AuthError(error.message, 400)
+      if (error) throw new AuthError(error.message, isPlanLimit(error) ? 409 : 400)
       return data.doc_id as string
     },
 
@@ -144,7 +165,7 @@ function accountStore(
         })
         .select('pat_id')
         .single()
-      if (error) throw new AuthError(error.message, 400)
+      if (error) throw new AuthError(error.message, isPlanLimit(error) ? 409 : 400)
       return data.pat_id as string
     },
 

@@ -173,7 +173,18 @@ export function queryKeysFor(userId: string) {
       subscription: () => [...queryKeys.admin.all, 'subscription'] as const,
       /** Whether the demo payment simulator is on for this clinic (migration 70). */
       demoCheckout: () => [...queryKeys.admin.all, 'demo-checkout'] as const,
+      /** The clinic's Enterprise conversation with RecoverEase (migration 72). */
+      enterpriseThread: () => [...queryKeys.admin.all, 'enterprise-thread'] as const,
+      /** Basic and Premium requests (migration 73). */
+      planRequests: () => [...queryKeys.admin.all, 'plan-requests'] as const,
     },
+
+    /**
+     * The signed-in Clinic Admin's or doctor's own clinic: its plan's limits
+     * and active-account counts (migration 71). Invalidated after any account
+     * is added, deactivated or reactivated.
+     */
+    planUsage: () => [userId, 'plan-usage'] as const,
 
     /** The platform console (Super Admin). */
     platform: {
@@ -190,6 +201,18 @@ export function queryKeysFor(userId: string) {
       demoPayments: (filters: string) =>
         [...queryKeys.platform.all, 'demo-payments', filters] as const,
       clinics: () => [...queryKeys.platform.all, 'clinics'] as const,
+      /** Every clinic with plan, source and usage (migration 71). */
+      clinicDirectory: () => [...queryKeys.platform.all, 'clinic-directory'] as const,
+      clinicDetail: (clinicId: string) =>
+        [...queryKeys.platform.all, 'clinic-detail', clinicId] as const,
+      /** Enterprise requests (migration 72). */
+      enterpriseInbox: () => [...queryKeys.platform.all, 'enterprise-inbox'] as const,
+      enterpriseUnread: () => [...queryKeys.platform.all, 'enterprise-unread'] as const,
+      /** Basic and Premium requests (migration 73). */
+      planRequests: () => [...queryKeys.platform.all, 'plan-requests'] as const,
+      planRequestsUnread: () => [...queryKeys.platform.all, 'plan-requests-unread'] as const,
+      enterpriseThread: (inquiryId: string) =>
+        [...queryKeys.platform.all, 'enterprise-thread', inquiryId] as const,
       announcements: () =>
         [...queryKeys.platform.all, 'announcements'] as const,
       audit: () => [...queryKeys.platform.all, 'audit'] as const,
