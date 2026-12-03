@@ -36,6 +36,12 @@ const client = vi.hoisted(() => {
     return b
   }
   const supabase = {
+    functions: {
+      invoke: vi.fn(async () => ({
+        data: { checkoutUrl: 'https://checkout.paymongo.com/cs_test', paymentId: 'p-1' },
+        error: null,
+      })),
+    },
     rpc: vi.fn(async () => ({ data: null, error: null })),
     from: vi.fn((table: string) => ({
       select: (columns: string) => {
@@ -50,7 +56,7 @@ const client = vi.hoisted(() => {
 
 vi.mock('@/lib/supabase/client', () => ({ supabase: client.supabase }))
 
-import { fetchClinicBilling, isMissingColumnError } from '@/features/billing/api'
+import { fetchClinicBilling, isMissingColumnError, startCheckout } from '@/features/billing/api'
 import { fetchMyEnterpriseThread } from '@/features/billing/enterprise-api'
 
 const row = (over: Record<string, unknown>) => ({
@@ -177,5 +183,14 @@ describe('fetchMyEnterpriseThread', () => {
   it('reads the conversation with GET: a read, never counted as a write', async () => {
     await fetchMyEnterpriseThread()
     expect(client.supabase.rpc).toHaveBeenCalledWith('clinic_admin_enterprise_thread', undefined, { get: true })
+  })
+})
+
+describe('startCheckout', () => {
+  it.each(['qr_wallet', 'card'] as const)('sends the plan and the chosen method (%s), never a price', async (method) => {
+    await startCheckout('basic', method)
+    expect(client.supabase.functions.invoke).toHaveBeenLastCalledWith('paymongo-checkout', {
+      body: { action: 'create', plan: 'basic', method },
+    })
   })
 })

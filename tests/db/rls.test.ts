@@ -815,12 +815,17 @@ describe('row level security', () => {
     })
 
     it('does not let history block a new booking', async () => {
-      await database.asUser(
+      const [first] = await database.asUser<{ appointment_id: string }>(
         fx.doctorAUserId,
         `insert into public.appointment (pat_id, doc_id, appointment_date)
-         values ($1, $2, timestamptz '2030-08-01 09:00+00')`,
+         values ($1, $2, timestamptz '2030-08-01 09:00+00')
+         returning appointment_id`,
         [fx.alicePatId, fx.doctorAId],
       )
+      // Migration 78: only an accepted request can be completed.
+      await database.asUser(fx.aliceUserId, `select public.respond_appointment_request($1, 'confirmed')`, [
+        first!.appointment_id,
+      ])
       await database.asService(
         `update public.appointment set appointment_status = 'completed'
           where pat_id = $1 and appointment_date = timestamptz '2030-08-01 09:00+00'`,
@@ -881,11 +886,14 @@ describe('row level security', () => {
         [fx.aliceUserId],
       )
 
-      const bobsView = await database.asUser(
+      // Since migration 76 the fixture's published clinic announcement has
+      // notified Bob too, so his view is checked for whose rows it holds.
+      const bobsView = await database.asUser<{ notification_id: string; user_id: string }>(
         fx.bobUserId,
-        'select notification_id from public.notification',
+        'select notification_id, user_id from public.notification',
       )
-      expect(bobsView).toEqual([])
+      expect(bobsView.map((row) => row.notification_id)).not.toContain(inserted!.notification_id)
+      expect(bobsView.every((row) => row.user_id === fx.bobUserId)).toBe(true)
 
       // Earlier tests in this file cancel Alice's appointments, and since
       // F-02 each cancellation writes her a notice too. So this checks what

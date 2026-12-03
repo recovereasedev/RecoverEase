@@ -924,11 +924,23 @@ export class SupabaseStub {
         }
       case 'recovery_log':
         return { recovery_log_created_at: now }
-      case 'appointment':
+      case 'appointment': {
+        // Migration 78's insert trigger: a signed-in booking is a pending
+        // request from the caller, for the other side to answer.
+        const caller = this.session?.userId ?? null
+        const callerIsPatient = this.rowsIn('patient').some(
+          (patient) => patient['user_id'] === caller && patient['pat_id'] === row['pat_id'],
+        )
         return {
           appointment_status: 'scheduled',
           appointment_created_at: now,
+          appointment_request_status: 'pending',
+          appointment_requested_by: caller,
+          appointment_request_recipient: callerIsPatient ? 'doctor' : 'patient',
+          appointment_request_responded_by: null,
+          appointment_request_responded_at: null,
         }
+      }
       case 'reschedule_request':
         return {
           reschedule_request_status: 'pending',

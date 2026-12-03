@@ -1,3 +1,4 @@
+import { appointmentRequestView } from '@/features/appointments/appointment-rules'
 import { ClinicText } from '@/features/auth/display-text'
 import type { ScheduleWithPrescription } from '@/features/medications/api'
 import type { Doctor } from '@/features/patients/api'
@@ -6,6 +7,7 @@ import { conflictSummarySentence } from '@/features/medications/conflicts'
 import { summariseGoals } from '@/features/treatment-plans/api'
 import { calculateAge, formatScheduleTime } from '@/lib/format'
 import {
+  appointmentRequestStatus,
   appointmentStatus,
   patientStatus,
   treatmentGoalStatus,
@@ -521,7 +523,13 @@ export function PatientReport({
                 </ReportCell>
                 <ReportCell>
                   <ReportStatus
-                    status={appointmentStatus[appointment.appointment_status]}
+                    status={(() => {
+                      // A request nobody has accepted reads as one (migration 78).
+                      const request = appointmentRequestView(appointment, isClinical ? 'doctor' : 'patient')
+                      return request
+                        ? appointmentRequestStatus[request]
+                        : appointmentStatus[appointment.appointment_status]
+                    })()}
                   />
                 </ReportCell>
               </ReportRow>

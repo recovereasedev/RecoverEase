@@ -38,6 +38,8 @@ import {
   useMedicationSchedules,
   useSetDoseStatus,
 } from '@/features/medications/hooks'
+import { isDischarged } from '@/features/patient-care/api'
+import { usePatientCare } from '@/features/patient-care/hooks'
 import { fetchOwnClinicName } from '@/features/patients/api'
 import { useMyDoctor } from '@/features/patients/hooks'
 import { useDocumentTitle } from '@/hooks/use-document-title'
@@ -103,6 +105,8 @@ export function PatientMedicationsPage() {
   // have no reminder and no "Mark taken", and are not in the adherence figure.
   const conflictsQuery = useMedicationConflicts(patientId)
   const setDoseStatus = useSetDoseStatus(patientId)
+  // Once discharged, doses are history: read-only (migration 75).
+  const careEnded = isDischarged(usePatientCare(patientId).data)
   // Re-evaluated every minute, so a dose turns Overdue while the page is open.
   const now = useNow()
   // The dose just marked taken: only its badge animates in.
@@ -368,7 +372,7 @@ export function PatientMedicationsPage() {
                             />
                           }
                           actions={
-                            isPending ? (
+                            careEnded ? undefined : isPending ? (
                               <Button
                                 size="sm"
                                 variant={dose.medication_log_id === firstLateId ? 'primary' : 'secondary'}

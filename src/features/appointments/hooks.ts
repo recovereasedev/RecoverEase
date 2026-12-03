@@ -8,6 +8,7 @@ import {
   decideRescheduleRequest,
   fetchAppointments,
   fetchRescheduleRequests,
+  respondAppointmentRequest,
   setAppointmentStatus,
   type AppointmentStatus,
 } from './api'
@@ -65,6 +66,22 @@ export function useSetAppointmentStatus() {
           queryKey: queryKeys.notifications.all,
         })
       }
+    },
+  })
+}
+
+/** Confirm or decline an appointment request (migration 78). */
+export function useRespondAppointmentRequest() {
+  const queryKeys = useQueryKeys()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (input: { appointmentId: string; decision: 'confirmed' | 'declined' }) =>
+      respondAppointmentRequest(input.appointmentId, input.decision),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.appointments.all })
+      // The answer is a notification to both sides, this one included.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all })
     },
   })
 }

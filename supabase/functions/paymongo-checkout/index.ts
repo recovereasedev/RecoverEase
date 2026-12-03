@@ -8,7 +8,7 @@ import {
   PAYMONGO_API,
   parseCheckoutSession,
 } from '../_shared/paymongo.ts'
-import { handleCheckout, type CheckoutProvider, type CheckoutStore } from './handler.ts'
+import { handleCheckout, refusalFromDatabase, type CheckoutProvider, type CheckoutStore } from './handler.ts'
 
 /**
  * A Clinic Admin's PayMongo sandbox checkout for Basic or Premium
@@ -21,12 +21,6 @@ import { handleCheckout, type CheckoutProvider, type CheckoutStore } from './han
  * Deploy (after migration 68, with approval):
  *   supabase functions deploy paymongo-checkout
  */
-
-function refusalFromDatabase(error: { code?: string; message?: string }): Error {
-  if (error.code === '42501') return new AuthError(error.message ?? 'Not allowed', 403)
-  if (error.code === '23514') return new AuthError(error.message ?? 'Invalid request', 400)
-  return new Error('database error')
-}
 
 function checkoutStore(db: SupabaseClient): CheckoutStore {
   return {

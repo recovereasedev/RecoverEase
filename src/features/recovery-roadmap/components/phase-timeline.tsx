@@ -6,9 +6,10 @@ import { Button } from '@/components/ui/button'
 import { StatusBadge } from '@/components/ui/badge'
 import { ProgressBar } from '@/components/ui/progress'
 import type { AppointmentWithPatient } from '@/features/appointments/api'
+import { appointmentRequestView } from '@/features/appointments/appointment-rules'
 import { zonedDayAndTime } from '@/features/calendar/calendar-model'
 import { formatDate } from '@/lib/format'
-import { appointmentStatus, patientAppointmentStatus, patientTreatmentGoalStatus, treatmentGoalStatus } from '@/lib/status'
+import { appointmentRequestStatus, appointmentStatus, patientAppointmentStatus, patientTreatmentGoalStatus, treatmentGoalStatus } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
 import type { RecoveryActivity } from '../api'
@@ -28,6 +29,13 @@ export function phaseDates(start: string | null, end: string | null): string | n
   if (start) return `From ${formatDate(start)}`
   if (end) return `By ${formatDate(end)}`
   return null
+}
+
+/** The follow-up's badge: a request nobody has accepted reads as one (migration 78). */
+function followUpStatus(followUp: AppointmentWithPatient, audience: 'patient' | 'doctor') {
+  const request = appointmentRequestView(followUp, audience)
+  if (request) return appointmentRequestStatus[request]
+  return (audience === 'patient' ? patientAppointmentStatus : appointmentStatus)[followUp.appointment_status]
 }
 
 /**
@@ -79,7 +87,7 @@ export function PhaseSubject({
                 ? 'Your doctor has not chosen a follow-up appointment yet.'
                 : 'No follow-up appointment chosen yet.'}
         </span>
-        {followUp ? <StatusBadge status={(audience === 'patient' ? patientAppointmentStatus : appointmentStatus)[followUp.appointment_status]} /> : null}
+        {followUp ? <StatusBadge status={followUpStatus(followUp, audience)} /> : null}
       </div>
     )
   }

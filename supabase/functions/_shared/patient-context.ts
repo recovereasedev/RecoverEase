@@ -520,6 +520,11 @@ const APPOINTMENT_LABEL: Record<string, string> = {
   completed: 'Completed',
   cancelled: 'Cancelled',
   no_show: 'Missed',
+  // Migration 78: appointment requests not yet agreed.
+  request_awaiting_doctor: 'Requested - waiting for your doctor to confirm it; NOT confirmed yet',
+  request_awaiting_you:
+    'Booked by your doctor - waiting for you to Confirm or Decline it in Appointments; NOT confirmed yet',
+  request_declined: 'Declined - this appointment will not take place',
 }
 const REQUEST_LABEL: Record<string, string> = {
   pending: 'Awaiting review by your doctor - the appointment has NOT moved yet',
@@ -724,7 +729,9 @@ export function renderPatientContext(context: PatientContext): string {
           : null,
       }
     }
-    const open = upcoming.filter((a) => a.status === 'scheduled' || a.status === 'confirmed')
+    const open = upcoming.filter((a) =>
+      ['scheduled', 'confirmed', 'request_awaiting_doctor', 'request_awaiting_you'].includes(a.status),
+    )
     return {
       next_appointment: open[0] ? json(open[0]) : null,
       ...(open[0]

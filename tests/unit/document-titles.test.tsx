@@ -52,6 +52,7 @@ const ROUTES: { path: string; page: string; file: string; title: string | null }
   { path: '/patient/chat', page: 'PatientChatPage', file: 'chat/pages/patient-chat-page.tsx', title: 'Guidance Chat' },
   { path: '/patient/notifications', page: 'NotificationsPage', file: 'notifications/pages/notifications-page.tsx', title: 'Notifications' },
   { path: '/patient/announcements', page: 'AnnouncementsPage', file: 'announcements/pages/announcements-page.tsx', title: 'Announcements' },
+  { path: '/patient/announcements/:announcementId', page: 'AnnouncementDetailPage', file: 'announcements/pages/announcement-detail-page.tsx', title: 'Announcement' },
   { path: '/patient/profile', page: 'PatientProfilePage', file: 'patients/pages/patient-profile-page.tsx', title: 'My Profile' },
 
   // Doctor.

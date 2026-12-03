@@ -159,6 +159,7 @@ export const router = createBrowserRouter([
     { path: 'chat', element: <Page.PatientChatPage /> },
     { path: 'notifications', element: <Page.NotificationsPage /> },
     { path: 'announcements', element: <Page.AnnouncementsPage /> },
+    { path: 'announcements/:announcementId', element: <Page.AnnouncementDetailPage /> },
     { path: 'profile', element: <Page.PatientProfilePage /> },
   ]),
 

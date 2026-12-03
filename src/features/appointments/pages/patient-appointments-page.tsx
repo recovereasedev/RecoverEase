@@ -15,10 +15,14 @@ import { ListRow, ListRows } from '@/components/ui/list-row'
 import { PageSection } from '@/components/ui/section-heading'
 import type { Appointment } from '@/features/appointments/api'
 import {
+  appointmentRequestView,
   appointmentTimeError,
   closedAppointmentPhrase,
   isActiveAppointment,
+  isAgreedAppointment,
 } from '@/features/appointments/appointment-rules'
+import { AppointmentRequestAnswer } from '@/features/appointments/components/appointment-request-answer'
+import { useAppointmentAnchor } from '@/features/appointments/use-appointment-anchor'
 import {
   useAppointments,
   useCreateAppointment,
@@ -31,7 +35,7 @@ import { useDocumentTitle } from '@/hooks/use-document-title'
 import { useFocusRecovery } from '@/hooks/use-focus-recovery'
 import { formatDateTime, formatRelative } from '@/lib/format'
 import { focusFirstInvalid } from '@/lib/form-focus'
-import { patientAppointmentStatus, rescheduleRequestStatus } from '@/lib/status'
+import { appointmentRequestStatus, patientAppointmentStatus, rescheduleRequestStatus } from '@/lib/status'
 import { supabase } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 import { useQuery } from '@tanstack/react-query'
@@ -53,6 +57,21 @@ function minimumBookingValue(): string {
  * own clinician, and a database trigger refuses anything else, so offering a
  * choice would only produce rejected bookings.
  */
+/**
+ * What the Next appointment card asks of the patient. A request nobody has
+ * accepted is not yet an appointment to attend (migration 78).
+ */
+function nextAppointmentInstruction(appointment: Appointment): string {
+  switch (appointmentRequestView(appointment, 'patient')) {
+    case 'awaiting_doctor':
+      return 'Your doctor has not confirmed this request yet. You can still cancel it.'
+    case 'awaiting_you':
+      return 'Your doctor booked this time. Confirm or decline it.'
+    default:
+      return 'Confirm that you will attend, or ask for a different time.'
+  }
+}
+
 export function PatientAppointmentsPage() {
   const queryKeys = useQueryKeys()
   useDocumentTitle('Appointments')
@@ -69,6 +88,8 @@ export function PatientAppointmentsPage() {
   const createAppointment = useCreateAppointment()
   const setStatus = useSetAppointmentStatus()
   const createReschedule = useCreateRescheduleRequest()
+  // A notification's link to one appointment (migration 74).
+  const anchor = useAppointmentAnchor(!appointmentsQuery.isPending)
 
   const [isBookingOpen, setBookingOpen] = useState(false)
   const [bookingValue, setBookingValue] = useState('')
@@ -236,6 +257,19 @@ export function PatientAppointmentsPage() {
     const isOpen = isActiveAppointment(appointment.appointment_status)
     if (!isOpen && appointment.appointment_status !== 'scheduled') return null
 
+    // Migration 78: the doctor booked it, and it is the patient's to answer.
+    if (appointmentRequestView(appointment, 'patient') === 'awaiting_you') {
+      return (
+        <AppointmentRequestAnswer
+          appointmentId={appointment.appointment_id}
+          description={formatDateTime(appointment.appointment_date)}
+          size={isLead ? 'md' : 'sm'}
+        />
+      )
+    }
+    // Attendance and a new time wait until the doctor has accepted it.
+    const isAgreed = isAgreedAppointment(appointment)
+
     return (
       <div
         className={cn(
@@ -245,7 +279,7 @@ export function PatientAppointmentsPage() {
             : 'sm:flex sm:flex-wrap sm:justify-end',
         )}
       >
-        {appointment.appointment_status === 'scheduled' ? (
+        {appointment.appointment_status === 'scheduled' && isAgreed ? (
           <Button
             size={isLead ? 'md' : 'sm'}
             isLoading={
@@ -263,7 +297,7 @@ export function PatientAppointmentsPage() {
           </Button>
         ) : null}
 
-        {isOpen && !pending ? (
+        {isOpen && isAgreed && !pending ? (
           <Button
             size={isLead ? 'md' : 'sm'}
             variant="secondary"
@@ -339,13 +373,21 @@ export function PatientAppointmentsPage() {
       setStatus.isSuccess &&
       setStatus.variables?.appointmentId === appointment.appointment_id
 
+    // While it is a request, where the request stands says more than
+    // "Scheduled" (migration 78).
+    const request = appointmentRequestView(appointment, 'patient')
+
     return (
       <>
-        <StatusBadge
-          key={appointment.appointment_status}
-          status={patientAppointmentStatus[appointment.appointment_status]}
-          className={cn(justAnswered && 'motion-confirm')}
-        />
+        {request ? (
+          <StatusBadge status={appointmentRequestStatus[request]} />
+        ) : (
+          <StatusBadge
+            key={appointment.appointment_status}
+            status={patientAppointmentStatus[appointment.appointment_status]}
+            className={cn(justAnswered && 'motion-confirm')}
+          />
+        )}
         {pending && isOpen ? (
           <StatusBadge status={rescheduleRequestStatus.pending} />
         ) : null}
@@ -407,9 +449,13 @@ export function PatientAppointmentsPage() {
                   {next ? (
                     <PageSection
                       title="Next appointment"
-                      description="Confirm that you will attend, or ask for a different time."
+                      description={nextAppointmentInstruction(next)}
                     >
-                      <Card variant="elevated">
+                      <Card
+                        variant="elevated"
+                        id={`appointment-${next.appointment_id}`}
+                        data-highlighted={anchor === next.appointment_id ? 'true' : undefined}
+                      >
                         <CardBody>
                           <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
                             <div className="min-w-0">
@@ -449,6 +495,8 @@ export function PatientAppointmentsPage() {
                           {later.map((appointment) => (
                             <ListRow
                               key={appointment.appointment_id}
+                              id={`appointment-${appointment.appointment_id}`}
+                              highlighted={anchor === appointment.appointment_id}
                               title={formatDateTime(appointment.appointment_date)}
                               description={formatRelative(
                                 appointment.appointment_date,
@@ -484,17 +532,15 @@ export function PatientAppointmentsPage() {
                   {past.map((appointment) => (
                     <ListRow
                       key={appointment.appointment_id}
+                      id={`appointment-${appointment.appointment_id}`}
+                      highlighted={anchor === appointment.appointment_id}
                       className="py-3"
                       title={
                         <span className="font-normal text-body">
                           {formatDateTime(appointment.appointment_date)}
                         </span>
                       }
-                      status={
-                        <StatusBadge
-                          status={patientAppointmentStatus[appointment.appointment_status]}
-                        />
-                      }
+                      status={<PastStatusBadge appointment={appointment} />}
                     />
                   ))}
                 </ListRows>
@@ -657,4 +703,15 @@ export function PatientAppointmentsPage() {
       </Dialog>
     </>
   )
+}
+
+/**
+ * A past appointment's badge: its outcome, or - for a request (migration 78) -
+ * Declined, or Not answered when nobody answered it in time.
+ */
+function PastStatusBadge({ appointment }: { appointment: Appointment }) {
+  const request = appointmentRequestView(appointment, 'patient')
+  if (request === 'declined') return <StatusBadge status={appointmentRequestStatus.declined} />
+  if (request) return <StatusBadge status={appointmentRequestStatus.unanswered} />
+  return <StatusBadge status={patientAppointmentStatus[appointment.appointment_status]} />
 }

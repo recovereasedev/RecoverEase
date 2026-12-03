@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { endOfToday, isValid, parseISO, startOfToday, subDays } from 'date-fns'
 
 import type { Appointment } from '@/features/appointments/api'
+import { isAgreedAppointment } from '@/features/appointments/appointment-rules'
 import { useAppointments } from '@/features/appointments/hooks'
 import { useQueryKeys } from '@/features/auth/use-query-keys'
 import { fetchDoctorNotes, type DoctorNote } from '@/features/doctor-notes/api'
@@ -166,6 +167,7 @@ export function summariseReport(
       return (
         isValid(when) &&
         when >= now &&
+        isAgreedAppointment(appointment) &&
         (appointment.appointment_status === 'scheduled' ||
           appointment.appointment_status === 'confirmed')
       )

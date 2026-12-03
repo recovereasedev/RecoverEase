@@ -144,6 +144,9 @@ export function queryKeysFor(userId: string) {
     announcements: {
       all: [userId, 'announcements'] as const,
       list: () => [...queryKeys.announcements.all, 'list'] as const,
+      latest: () => [...queryKeys.announcements.all, 'latest'] as const,
+      detail: (announcementId: string) =>
+        [...queryKeys.announcements.all, 'detail', announcementId] as const,
     },
 
     chat: {

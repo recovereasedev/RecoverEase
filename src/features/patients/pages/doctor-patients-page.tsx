@@ -15,10 +15,19 @@ import {
   THead,
   TR,
 } from '@/components/ui/data-table'
+import { Field, Select } from '@/components/ui/field'
 import { PlanLimitNotice } from '@/features/billing/components/plan-limit-notice'
 import { limitReachedMessage, useMyPlanUsage } from '@/features/billing/plan-limits'
 import { RegisterAccountDialog } from '@/features/patients/components/register-account-dialog'
 import { useMyPatients } from '@/features/patients/hooks'
+import {
+  EMPTY_PATIENT_FILTERS,
+  filterPatients,
+  hasActiveFilters,
+  type AccountFilter,
+  type CareFilter,
+  type PatientFilters,
+} from '@/features/patients/patient-filters'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { calculateAge, formatDate } from '@/lib/format'
 import { patientCareStatusOf, patientStatus } from '@/lib/status'
@@ -43,19 +52,16 @@ import { fullName, initials } from '@/lib/utils'
 export function DoctorPatientsPage() {
   useDocumentTitle('Patients')
   const patientsQuery = useMyPatients()
-  const [search, setSearch] = useState('')
+  const [filters, setFilters] = useState<PatientFilters>(EMPTY_PATIENT_FILTERS)
   const [isRegisterOpen, setRegisterOpen] = useState(false)
 
-  const filtered = useMemo(() => {
-    const query = search.trim().toLowerCase()
-    if (!query) return patientsQuery.data ?? []
-
-    return (patientsQuery.data ?? []).filter((patient) =>
-      fullName(patient.pat_first_name, patient.pat_last_name)
-        .toLowerCase()
-        .includes(query),
-    )
-  }, [patientsQuery.data, search])
+  const allPatients = patientsQuery.data
+  const filtered = useMemo(
+    () => filterPatients(allPatients ?? [], filters),
+    [allPatients, filters],
+  )
+  const filtersActive = hasActiveFilters(filters)
+  const clearFilters = () => setFilters(EMPTY_PATIENT_FILTERS)
 
   // The clinic's plan (migration 71): at its limit the database refuses a
   // new patient account, so the button says so first.
@@ -107,12 +113,62 @@ export function DoctorPatientsPage() {
             <input
               id="patient-search"
               type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              value={filters.search}
+              onChange={(event) =>
+                setFilters({ ...filters, search: event.target.value })
+              }
               placeholder="Search by name"
               className="h-11 w-full rounded-[var(--radius-md)] border border-[var(--color-border-strong)] bg-surface pl-9 pr-3 text-base text-heading transition-colors placeholder:text-muted hover:border-neutral-400"
             />
           </div>
+
+          <div
+            role="group"
+            aria-label="Filter patients"
+            className="mt-3 grid gap-3 sm:grid-cols-3"
+          >
+            <Field label="Account status">
+              <Select
+                value={filters.account}
+                onChange={(event) =>
+                  setFilters({
+                    ...filters,
+                    account: event.target.value as AccountFilter,
+                  })
+                }
+              >
+                <option value="all">All</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </Select>
+            </Field>
+            <Field label="Care status">
+              <Select
+                value={filters.care}
+                onChange={(event) =>
+                  setFilters({
+                    ...filters,
+                    care: event.target.value as CareFilter,
+                  })
+                }
+              >
+                <option value="all">All</option>
+                <option value="in_care">In Care</option>
+                <option value="discharged">Discharged</option>
+              </Select>
+            </Field>
+          </div>
+
+          {filtersActive ? (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <p role="status" className="text-sm text-muted">
+                Showing {filtered.length} of {allPatients?.length ?? 0} patients
+              </p>
+              <Button size="sm" variant="ghost" onClick={clearFilters}>
+                Clear filters
+              </Button>
+            </div>
+          ) : null}
         </div>
 
         <CardBody className="p-0">
@@ -123,15 +179,23 @@ export function DoctorPatientsPage() {
             onRetry={() => void patientsQuery.refetch()}
             loadingLabel="Loading your patients…"
             empty={
-              <EmptyState
-                icon={Users}
-                title={search ? 'No matching patients' : 'No patients yet'}
-                description={
-                  search
-                    ? 'Try a different name.'
-                    : 'Register a patient to get started.'
-                }
-              />
+              filtersActive ? (
+                <EmptyState
+                  icon={Users}
+                  title="No patients match these filters."
+                  action={
+                    <Button variant="outline" size="sm" onClick={clearFilters}>
+                      Clear filters
+                    </Button>
+                  }
+                />
+              ) : (
+                <EmptyState
+                  icon={Users}
+                  title="No patients yet"
+                  description="Register a patient to get started."
+                />
+              )
             }
           >
             {(patients) => (

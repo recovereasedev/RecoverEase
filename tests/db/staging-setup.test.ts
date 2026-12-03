@@ -41,6 +41,12 @@ describe('the staging kit', () => {
   let adminId: string
 
   async function checkout(plan: 'basic' | 'premium') {
+    // Earlier tests leave checkouts open; migration 77 refuses a second open
+    // checkout (tests/db/advance-renewal.test.ts), so age them first.
+    await database.asService(
+      `update public.subscription_payment set payment_created_at = now() - interval '1 hour'
+      where payment_status = 'pending'`,
+    )
     const checkoutId = id('cs')
     const [row] = await database.asService<{ payment_amount_centavos: string }>(
       'select payment_amount_centavos from public.billing_record_checkout($1, $2, $3, $4)',

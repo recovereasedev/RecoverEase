@@ -20,6 +20,10 @@ export type ListRowProps = {
   /** A full-width block under the row: an explanatory note, a nested list. */
   children?: ReactNode
   className?: string
+  /** An anchor, such as a notification's link to this row. */
+  id?: string
+  /** Marks the row a link pointed at. */
+  highlighted?: boolean
 }
 
 /**
@@ -46,10 +50,15 @@ export function ListRow({
   actions,
   children,
   className,
+  id,
+  highlighted,
 }: ListRowProps) {
   return (
     <li
+      id={id}
+      data-highlighted={highlighted ? 'true' : undefined}
       className={cn(
+        highlighted && 'bg-brand-50',
         // A row whose state changes - an overdue dose once it is taken -
         // eases its tint out instead of snapping.
         'px-4 py-4 transition-colors duration-[var(--duration-base)] sm:px-5',

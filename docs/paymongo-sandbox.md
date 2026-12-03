@@ -45,6 +45,61 @@ Recurring automatic charges are **not** used. Checkout Sessions are one-time,
 and PayMongo's Subscriptions API needs account enablement by PayMongo. Each
 month is a new one-time checkout ("Renew for one more month").
 
+## Pay Now (advance renewal, migration 77)
+
+A Clinic Admin on an active, paid Basic or Premium plan sees **Pay now** at
+any point in the period. A Free, Enterprise or complimentary subscription
+never sees it. The dialog offers two methods, and each maps to PayMongo
+`payment_method_types`:
+
+- **QR / E-Wallet**: `qrph`, `gcash`, `paymaya`, `grab_pay`.
+- **Credit / Debit Card**: `card`.
+
+RecoverEase never sees card or wallet details. When the demo simulator is on,
+as in production today, Pay Now goes through the simulator instead.
+
+What the database guarantees (`tests/db/advance-renewal.test.ts`,
+`tests/db/demo-payment-simulator.test.ts`):
+
+- **No lost time.** The same subscription row is kept, and one month is added
+  after the current period's end, however early the payment is made.
+- **One active subscription, never overlapping periods.** A repeated
+  confirmation of the same payment returns `duplicate` and changes nothing. A
+  failed or cancelled checkout changes nothing.
+- **A double click or second tab** gets "A payment is already in progress"
+  (HTTP 409). The Edge Function maps the database's refusal (SQLSTATE 23505)
+  to that message and expires the extra PayMongo session.
+- **Server-verified.** Payment is applied only by
+  `billing_apply_paid_checkout`, which only `service_role` may execute. The
+  Edge Function calls it after reading the session back from PayMongo
+  (`verify`), or the webhook calls it after checking the test-mode signature.
+  The amount must equal the price stored in the database.
+- **One open checkout per clinic.** Migration 77 refuses a second PayMongo
+  checkout while one created in the last 30 minutes is still pending, with
+  the clinic row locked. This covers a double click or a second tab.
+- **A late success is not lost.** A checkout abandoned for more than 30
+  minutes no longer blocks a new one. If it is then paid after all, each
+  payment is applied once, so the clinic gets two months.
+
+**Enterprise.** An Enterprise agreement is changed with RecoverEase, never by
+an online purchase:
+
+- Pay Now is never offered to an Enterprise clinic.
+- The demo simulator refuses Enterprise (migration 70).
+- Since migration 77, `billing_checkout_quote` refuses a clinic on an active
+  Enterprise agreement, and `billing_record_checkout` quotes through it. The
+  Edge Function quotes before it creates a PayMongo session, so no session is
+  ever made for that clinic, and the Clinic Admin sees "An Enterprise
+  agreement is changed with RecoverEase, not here" (HTTP 400).
+
+The Subscribe buttons are still drawn when PayMongo checkout is on. The
+server is what refuses.
+
+One gap remains, and only an operator can open it. Suppose a checkout is
+already open, and a Super Admin moves the clinic to Enterprise before that
+checkout is paid. The payment then still applies. Don't change a clinic's
+plan while one of its checkouts is pending.
+
 ## Secrets (names only)
 
 | Name | Where | Value shape |

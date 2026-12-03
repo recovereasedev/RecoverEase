@@ -46,6 +46,11 @@ vi.mock('@/features/auth/auth-context', () => ({
   }),
 }))
 
+// The patient's care (migrations 63, 75): in care, so doses stay recordable.
+vi.mock('@/features/patient-care/hooks', () => ({
+  usePatientCare: () => ({ data: { pat_care_status: 'in_care' }, isPending: false, error: null }),
+}))
+
 vi.mock('@/features/patients/hooks', () => ({
   useMyDoctor: () => ({ data: null, isPending: false, error: null }),
 }))

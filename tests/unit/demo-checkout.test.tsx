@@ -153,6 +153,11 @@ describe('the demo checkout page', () => {
     expect(document.querySelectorAll('input, textarea, select')).toHaveLength(0)
   })
 
+  it('opens on the method chosen in Pay Now', async () => {
+    renderAt('/admin/settings/checkout?plan=basic&method=card', <DemoCheckoutPage />)
+    expect(await screen.findByRole('radio', { name: /^Card/ })).toHaveAttribute('aria-checked', 'true')
+  })
+
   it('moves between the two methods with the arrow keys', async () => {
     const user = userEvent.setup()
     renderAt('/admin/settings/checkout?plan=basic', <DemoCheckoutPage />)

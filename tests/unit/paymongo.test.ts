@@ -17,6 +17,7 @@ import {
 } from '../../supabase/functions/_shared/paymongo'
 import {
   handleCheckout,
+  refusalFromDatabase,
   validateRequest,
   type CheckoutProvider,
   type CheckoutStore,
@@ -208,10 +209,79 @@ describe('paymongo-checkout', () => {
   }
 
   it('validates the request: a plan name, or a payment id', () => {
-    expect(validateRequest({ action: 'create', plan: 'premium' })).toEqual({ action: 'create', plan: 'premium' })
+    // No method chosen: card, as before Pay Now.
+    expect(validateRequest({ action: 'create', plan: 'premium' })).toEqual({ action: 'create', plan: 'premium', method: 'card' })
     expect(() => validateRequest({ action: 'create', plan: 'enterprise' })).toThrow()
     expect(() => validateRequest({ action: 'check', paymentId: 'x' })).toThrow()
     expect(() => validateRequest(null)).toThrow()
+  })
+
+  it('accepts the two Pay Now methods and refuses anything else', () => {
+    expect(validateRequest({ action: 'create', plan: 'basic', method: 'qr_wallet' })).toEqual({
+      action: 'create',
+      plan: 'basic',
+      method: 'qr_wallet',
+    })
+    expect(validateRequest({ action: 'create', plan: 'basic', method: 'card' })).toMatchObject({ method: 'card' })
+    for (const method of ['gcash', 'shopee_pay', 'cash', '', 1, null]) {
+      expect(() => validateRequest({ action: 'create', plan: 'basic', method })).toThrow(/payment method/i)
+    }
+  })
+
+  it('asks PayMongo for only the chosen method’s payment types', async () => {
+    const types = async (method?: string) => {
+      const deps = fakes()
+      await handleCheckout(admin, { action: 'create', plan: 'basic', ...(method ? { method } : {}) }, deps)
+      const sent = vi.mocked(deps.provider.create).mock.calls[0]![0] as { data: { attributes: Record<string, unknown> } }
+      return sent.data.attributes['payment_method_types']
+    }
+    expect(await types('card')).toEqual(['card'])
+    expect(await types('qr_wallet')).toEqual(['qrph', 'gcash', 'paymaya', 'grab_pay'])
+    expect(await types()).toEqual(['card'])
+  })
+
+  it('refuses an unknown method before quoting or calling PayMongo', async () => {
+    const deps = fakes()
+    const result = await handleCheckout(admin, { action: 'create', plan: 'basic', method: 'bitcoin' }, deps)
+    expect(result.status).toBe(400)
+    expect(deps.store.quote).not.toHaveBeenCalled()
+    expect(deps.provider.create).not.toHaveBeenCalled()
+  })
+
+  it('turns the database’s refusals into answers the Clinic Admin can read', () => {
+    const inProgress = refusalFromDatabase({
+      code: '23505',
+      message: 'A payment is already in progress. Finish it, or try again in a few minutes.',
+    })
+    expect(inProgress).toMatchObject({ status: 409, message: expect.stringMatching(/already in progress/) })
+    expect(refusalFromDatabase({ code: '42501', message: 'Not yours' })).toMatchObject({ status: 403 })
+    expect(refusalFromDatabase({ code: '23514', message: 'Enterprise is not bought here' })).toMatchObject({ status: 400 })
+    // Anything else stays a generic failure: no database detail reaches the browser.
+    expect(refusalFromDatabase({ code: 'XX000', message: 'internal detail' })).not.toHaveProperty('status')
+  })
+
+  it('a second checkout while one is open says a payment is in progress, and charges nothing (migration 77)', async () => {
+    const deps = fakes()
+    vi.mocked(deps.store.record).mockRejectedValue(
+      refusalFromDatabase({ code: '23505', message: 'A payment is already in progress. Finish it, or try again in a few minutes.' }),
+    )
+    const result = await handleCheckout(admin, { action: 'create', plan: 'basic', method: 'qr_wallet' }, deps)
+    expect(result).toEqual({
+      status: 409,
+      body: { error: 'A payment is already in progress. Finish it, or try again in a few minutes.' },
+    })
+    expect(deps.provider.expire).toHaveBeenCalledWith('cs_abc123')
+  })
+
+  it('an Enterprise clinic is refused before any PayMongo session exists (migration 77)', async () => {
+    const deps = fakes()
+    vi.mocked(deps.store.quote).mockRejectedValue(
+      refusalFromDatabase({ code: '23514', message: 'An Enterprise agreement is changed with RecoverEase, not here' }),
+    )
+    const result = await handleCheckout(admin, { action: 'create', plan: 'premium' }, deps)
+    expect(result).toEqual({ status: 400, body: { error: 'An Enterprise agreement is changed with RecoverEase, not here' } })
+    expect(deps.provider.create).not.toHaveBeenCalled()
+    expect(deps.store.record).not.toHaveBeenCalled()
   })
 
   it('refuses doctors, patients and Super Admins', async () => {

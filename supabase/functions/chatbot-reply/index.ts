@@ -388,6 +388,14 @@ Deno.serve(async (request) => {
       (session ?? null) as unknown as ConversationRow | null,
     )
 
+    // 2a. A discharged patient's chat is read-only (migration 75). The
+    //     database refuses their new messages; this refuses a reply to one
+    //     sent before the discharge, since this function writes as the
+    //     service role.
+    if (patient.careStatus === 'discharged') {
+      throw new ReplyError('Your care has ended, so the guidance chat is read-only.', 403, 'not_allowed')
+    }
+
     // 2b. Is the assistant switched on - for the platform, and for this
     //     patient's clinic (migration 38). Asked before anything of the
     //     conversation is read, and so before the provider is called. Only an

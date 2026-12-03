@@ -261,11 +261,15 @@ describe('the patient-care lifecycle (migration 63)', () => {
       await asDoctorA(REOPEN, [fx.alicePatId])
     })
 
-    it('lets the doctor still edit the patient’s profile, and the patient their own, while discharged', async () => {
+    // Migration 75 changed the patient's half: a discharged patient's own
+    // profile is read-only now (tests/db/discharged-read-only.test.ts).
+    it('lets the doctor still edit the patient’s profile while discharged, but not the patient their own', async () => {
       await reopenAll()
       await asDoctorA(DISCHARGE, [fx.alicePatId, 'transferred'])
       await asDoctorA(`update public.patient set pat_contact_no = '09170000001' where pat_id = $1`, [fx.alicePatId])
-      await asAlice(`update public.patient set pat_address = 'Makati' where pat_id = $1`, [fx.alicePatId])
+      await expect(asAlice(`update public.patient set pat_address = 'Makati' where pat_id = $1`, [fx.alicePatId])).rejects.toThrow(
+        /Your care has ended\. Your records are read-only/,
+      )
       expect((await care(fx.alicePatId)).care).toBe('discharged')
       await asDoctorA(REOPEN, [fx.alicePatId])
     })
@@ -457,6 +461,8 @@ describe('the patient-care lifecycle (migration 63)', () => {
       await expect(
         asDoctorB('update public.appointment set appointment_follow_up_of_care_event_id = null where appointment_id = $1', [first]),
       ).rejects.toThrow(/follow-up mark/)
+      // Migration 78: Carol's booking is a request the doctor accepts first.
+      await asDoctorB(`select public.respond_appointment_request($1, 'confirmed')`, [first])
       await asDoctorB(`update public.appointment set appointment_status = 'confirmed' where appointment_id = $1`, [first])
 
       await asDoctorB(REOPEN, [fx.carolPatId])

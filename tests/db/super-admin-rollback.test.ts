@@ -7,6 +7,7 @@ import { catalog } from './helpers/catalog'
 import { createTestDatabase, type TestDatabase } from './helpers/database'
 import { seedFixture, type Fixture } from './helpers/fixtures'
 import { assuredSuperAdmin, createSignIn, type Claims } from './helpers/super-admin'
+import { rollBackTo73 } from './helpers/rollback-to-73'
 
 /**
  * The down-scripts for migrations 34 and 33 (supabase/rollbacks), after
@@ -111,6 +112,8 @@ describe('rolling back migrations 68, 67, 66, 65, 64, 63, 62, 61, 53, 48, 46, 45
   })
 
   it('returns the schema to exactly what 32 left, and keeps every row', async () => {
+    // 78 down to 74 first: they come after this suite's chain.
+    await rollBackTo73(used)
     const before = await rows(used)
 
     await used.db.exec(await script(ROLLBACK_73))

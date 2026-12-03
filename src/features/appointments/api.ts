@@ -131,6 +131,22 @@ export async function createRescheduleRequest(input: {
 }
 
 /**
+ * Migration 78: the recipient's answer to an appointment request. The
+ * database checks that the caller is the one the request was sent to, saves
+ * who answered and when, and tells both sides.
+ */
+export async function respondAppointmentRequest(
+  appointmentId: string,
+  decision: 'confirmed' | 'declined',
+): Promise<void> {
+  const { error } = await supabase.rpc('respond_appointment_request', {
+    p_appointment_id: appointmentId,
+    p_decision: decision,
+  })
+  if (error) throw error
+}
+
+/**
  * Module 6.4 "Approve or Decline Reschedule Request".
  *
  * Only the status is sent. A database trigger stamps the response time and,

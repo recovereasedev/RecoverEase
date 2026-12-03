@@ -7,6 +7,7 @@ import { catalog } from './helpers/catalog'
 import { createTestDatabase, type TestDatabase } from './helpers/database'
 import { seedFixture, type Fixture } from './helpers/fixtures'
 import { assuredSuperAdmin, createSignIn } from './helpers/super-admin'
+import { rollBackTo73 } from './helpers/rollback-to-73'
 
 /**
  * Migration 48: a dose's identity (schedule, clinic-local date, wall-clock
@@ -1136,6 +1137,8 @@ describe('rolling back migration 48', () => {
   it('returns the schema to exactly what 47 left, keeping every dose, then refuses a second time', async () => {
     const doseRows = await doseFingerprint(database)
     // Migrations 72-61 and 53 came after 48; they go first, newest first.
+    // 78 down to 74 first: they come after this chain.
+    await rollBackTo73(database)
     await database.db.exec(await script(ROLLBACK_73))
     await database.db.exec(await script(ROLLBACK_72))
     await database.db.exec(await script(ROLLBACK_71))

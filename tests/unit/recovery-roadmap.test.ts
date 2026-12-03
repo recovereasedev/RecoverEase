@@ -226,6 +226,8 @@ describe('upcoming tasks', () => {
       appointments: [
         { appointment_id: 'visit', pat_id: 'p', doc_id: 'd', appointment_date: '2026-11-07T06:00:00Z', appointment_status: 'confirmed' },
         { appointment_id: 'cancelled', pat_id: 'p', doc_id: 'd', appointment_date: '2026-11-07T06:00:00Z', appointment_status: 'cancelled' },
+        // Migration 78: a request nobody has accepted is not yet an appointment.
+        { appointment_id: 'asked', pat_id: 'p', doc_id: 'd', appointment_date: '2026-11-08T06:00:00Z', appointment_status: 'scheduled', appointment_request_status: 'pending' },
       ] as never,
       today: TODAY,
       lastDay: '2026-11-17',

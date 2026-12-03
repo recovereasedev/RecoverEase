@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom'
 import { render, screen, within } from '@testing-library/react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -97,7 +98,12 @@ function rowFor(label: RegExp) {
 describe('patient appointment actions', () => {
   it('offers no reschedule or cancel on a cancelled appointment', () => {
     appointments.data = [appointment('cancelled', 30)]
-    render(<PatientAppointmentsPage />)
+    render(
+      // The page reads a notification's ?appointment= link (migration 78).
+      <MemoryRouter>
+        <PatientAppointmentsPage />
+      </MemoryRouter>,
+    )
 
     // The appointment is still listed — it is a future appointment and the
     // patient should see it — but it cannot be acted on.
@@ -114,7 +120,12 @@ describe('patient appointment actions', () => {
     'offers no reschedule or cancel on a %s appointment',
     (status) => {
       appointments.data = [appointment(status, 30)]
-      render(<PatientAppointmentsPage />)
+      render(
+      // The page reads a notification's ?appointment= link (migration 78).
+      <MemoryRouter>
+        <PatientAppointmentsPage />
+      </MemoryRouter>,
+    )
 
       expect(
         screen.queryByRole('button', { name: /request new time/i }),
@@ -129,7 +140,12 @@ describe('patient appointment actions', () => {
     // The guard must not take away what a patient is supposed to be able to
     // do. This is the test that fails if the condition is too broad.
     appointments.data = [appointment('scheduled', 30)]
-    render(<PatientAppointmentsPage />)
+    render(
+      // The page reads a notification's ?appointment= link (migration 78).
+      <MemoryRouter>
+        <PatientAppointmentsPage />
+      </MemoryRouter>,
+    )
 
     expect(screen.getByRole('button', { name: /confirm/i })).toBeInTheDocument()
     expect(
@@ -142,7 +158,12 @@ describe('patient appointment actions', () => {
     // 'confirmed' is still an open appointment: it can be moved or called
     // off. Confirming it again is what makes no sense.
     appointments.data = [appointment('confirmed', 30)]
-    render(<PatientAppointmentsPage />)
+    render(
+      // The page reads a notification's ?appointment= link (migration 78).
+      <MemoryRouter>
+        <PatientAppointmentsPage />
+      </MemoryRouter>,
+    )
 
     expect(
       screen.queryByRole('button', { name: /confirm/i }),
@@ -157,7 +178,12 @@ describe('patient appointment actions', () => {
     // A cancelled row next to a scheduled one must not suppress the actions
     // on the scheduled one, nor borrow them.
     appointments.data = [appointment('scheduled', 10), appointment('cancelled', 20)]
-    render(<PatientAppointmentsPage />)
+    render(
+      // The page reads a notification's ?appointment= link (migration 78).
+      <MemoryRouter>
+        <PatientAppointmentsPage />
+      </MemoryRouter>,
+    )
 
     expect(
       screen.getAllByRole('button', { name: /request new time/i }),

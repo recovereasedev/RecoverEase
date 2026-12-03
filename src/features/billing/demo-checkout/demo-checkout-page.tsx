@@ -73,7 +73,8 @@ export function DemoCheckoutPage() {
   const planParam = searchParams.get('plan')
   const plan = isPaidPlan(planParam) ? planParam : null
 
-  const [method, setMethod] = useState<DemoMethod>('qr_wallet')
+  // Pay Now's method choice arrives as ?method=; the picker below can still change it.
+  const [method, setMethod] = useState<DemoMethod>(searchParams.get('method') === 'card' ? 'card' : 'qr_wallet')
   const [requestId, setRequestId] = useState(() => crypto.randomUUID())
   const [result, setResult] = useState<DemoPaymentResult | null>(null)
   const inFlight = useRef(false)

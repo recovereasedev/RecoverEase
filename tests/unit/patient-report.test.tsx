@@ -141,6 +141,11 @@ function recordFor(overrides: Partial<PatientReportData> = {}): PatientReportDat
         appointment_reminder_sent_at: null,
         appointment_follow_up_of_care_event_id: null,
         appointment_follow_up_of_plan_id: null,
+        appointment_request_status: 'confirmed',
+        appointment_requested_by: null,
+        appointment_request_recipient: null,
+        appointment_request_responded_by: null,
+        appointment_request_responded_at: null,
       },
       {
         appointment_id: 'a-2',
@@ -152,6 +157,11 @@ function recordFor(overrides: Partial<PatientReportData> = {}): PatientReportDat
         appointment_reminder_sent_at: null,
         appointment_follow_up_of_care_event_id: null,
         appointment_follow_up_of_plan_id: null,
+        appointment_request_status: 'confirmed',
+        appointment_requested_by: null,
+        appointment_request_recipient: null,
+        appointment_request_responded_by: null,
+        appointment_request_responded_at: null,
       },
     ],
     weekAdherence: { taken: 5, missed: 1, skipped: 0, pending: 2, resolved: 6, rate: 83 },
@@ -388,6 +398,13 @@ describe('the overview figures', () => {
           appointment_id: 'a-3',
           appointment_status: 'cancelled',
         },
+        // Ahead, but a request nobody has accepted (migration 78): not upcoming.
+        {
+          ...recordFor().appointments[0],
+          appointment_id: 'a-4',
+          appointment_request_status: 'pending',
+          appointment_request_recipient: 'doctor',
+        },
       ],
     })
 
@@ -406,4 +423,15 @@ it('renders nothing that names the patient outside the document', () => {
   renderReport('clinical')
   expect(document.title).not.toContain('Alice')
   expect(screen.getAllByText('Alice Santos')).toHaveLength(1)
+})
+
+it('lists a request nobody has accepted by its request state, never as Scheduled', () => {
+  const pending = {
+    ...recordFor().appointments[0]!,
+    appointment_request_status: 'pending' as const,
+    appointment_request_recipient: 'doctor' as const,
+  }
+  const { sheet } = renderReport('clinical', recordFor({ appointments: [pending] }))
+  expect(within(sheet).getByText('Awaiting your reply')).toBeInTheDocument()
+  expect(within(sheet).queryByText('Scheduled')).toBeNull()
 })

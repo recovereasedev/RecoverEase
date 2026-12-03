@@ -1,4 +1,5 @@
 import type { AppointmentWithPatient } from '@/features/appointments/api'
+import { isAgreedAppointment } from '@/features/appointments/appointment-rules'
 import type { DoseWithSchedule } from '@/features/medications/api'
 import { formatTime } from '@/lib/format'
 import { fullName } from '@/lib/utils'
@@ -141,6 +142,8 @@ export function appointmentReminders(
     if (appointment.appointment_status !== 'scheduled' && appointment.appointment_status !== 'confirmed') {
       continue
     }
+    // Migration 78: a request nobody has accepted is not an appointment yet.
+    if (!isAgreedAppointment(appointment)) continue
     const startsAt = Date.parse(appointment.appointment_date)
     if (Number.isNaN(startsAt) || startsAt <= now || startsAt - now > APPOINTMENT_LEAD_MS) continue
     const id = `appointment:${appointment.appointment_id}`
