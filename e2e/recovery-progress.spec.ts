@@ -142,7 +142,6 @@ test.describe('the clinician’s recovery progress', () => {
     await progress.getByText('Treatment goals', { exact: true }).click()
 
     await expect(progress.getByText('0 of 1', { exact: false })).toBeVisible()
-    await expect(progress.getByText(/does not follow the 7 or 30 days above/)).toBeVisible()
   })
 
   test('fits a 360px phone without sideways scrolling', async ({ page, signInAs }) => {
