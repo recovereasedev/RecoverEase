@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { Card } from '@/components/ui/card'
 import { fetchLatestAnnouncement } from '@/features/announcements/api'
 import { ANNOUNCEMENT_POLL_MS } from '@/features/announcements/realtime'
+import { useDisplayText } from '@/features/auth/display-text'
 import { useQueryKeys } from '@/features/auth/use-query-keys'
 import { formatDateRelative } from '@/lib/format'
 
@@ -24,6 +25,7 @@ export function announcementPreview(content: string): string {
  */
 export function LatestAnnouncementCard() {
   const queryKeys = useQueryKeys()
+  const display = useDisplayText()
   const latest = useQuery({
     queryKey: queryKeys.announcements.latest(),
     queryFn: fetchLatestAnnouncement,
@@ -47,7 +49,7 @@ export function LatestAnnouncementCard() {
             </time>
           </span>
           <span className="mt-1 block font-semibold text-heading">{announcement.announcement_title}</span>
-          <span className="mt-1 block text-sm text-body">{announcementPreview(announcement.announcement_content)}</span>
+          <span className="mt-1 block text-sm text-body">{announcementPreview(display(announcement.announcement_content))}</span>
         </span>
         <ChevronRight className="mt-0.5 size-5 shrink-0 text-neutral-400" aria-hidden="true" />
       </Link>
