@@ -150,14 +150,23 @@ test.describe('the console', () => {
     await expect(totals).toContainText('2 active')
     await expect(totals).toContainText('Patients')
     await expect(totals).toContainText('3 active')
-    // No clinic on its own: the overview names none.
+    // No clinic on its own in the totals. (The Checkout Activity panel names
+    // the clinic of each transaction; this stub gives it none.)
     await expect(page.getByText('Harbor Clinic')).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'By clinic' })).toHaveCount(0)
-    // The overview's only console calls are its own two totals functions.
-    expect([...consoleCalls(stub.requests)].sort()).toEqual([
+    // The overview's console calls are its own two totals functions, once
+    // each, and the Checkout Activity panel's (migration 70), which reads
+    // again every few seconds and on focus, so it is checked apart.
+    const checkoutCall = 'POST rpc/super_admin_demo_payment_activity'
+    expect(
+      consoleCalls(stub.requests)
+        .filter((request) => request !== checkoutCall)
+        .sort(),
+    ).toEqual([
       'POST rpc/super_admin_platform_overview',
       'POST rpc/super_admin_subscription_overview',
     ])
+    await expect.poll(() => stub.requests).toContain(checkoutCall)
 
     // Nothing wider than the screen, on a phone as on a desktop.
     const overflow = await page.evaluate(
@@ -176,12 +185,27 @@ test.describe('the console', () => {
   }) => {
     const stub = await signInAs('super_admin', {}, { mfa: { verifiedFactor: true, aal: 'aal2' } })
     stub.setRpcResult('super_admin_platform_overview', { clinics: 'many' })
+    // The Checkout Activity panel (migration 70) reads its own function and
+    // shows its own error when that fails. Answered here, it stays up while
+    // the totals fail, so the one alert on the page is the totals'.
+    stub.setRpcResult('super_admin_demo_payment_activity', {
+      summary: { total: 0, paid: 0, failed: 0, cancelled: 0, pending: 0, demo_volume_centavos: 0 },
+      total_matching: 0,
+      rows: [],
+      clinics: [],
+      generated_at: '2026-12-03T00:00:00Z',
+    })
     await page.goto('/platform')
 
-    // The page's error state - its wording is the shared one, not this
+    const checkout = page.getByRole('region', { name: 'Checkout Activity' })
+    await expect(checkout.getByLabel('Checkout summary')).toBeVisible()
+    await expect(checkout.getByRole('alert')).toHaveCount(0)
+
+    // The totals' error state - its wording is the shared one, not this
     // function's - with a way to ask again, and not one figure.
-    await expect(page.getByRole('alert')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+    const totalsError = page.getByRole('alert')
+    await expect(totalsError).toBeVisible()
+    await expect(totalsError.getByRole('button', { name: 'Try again' })).toBeVisible()
     await expect(page.getByLabel('Platform totals')).toHaveCount(0)
   })
 
