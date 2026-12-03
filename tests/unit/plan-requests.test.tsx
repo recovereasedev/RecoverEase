@@ -136,10 +136,31 @@ describe('the plan cards', () => {
     expect(within(basic).getByRole('button', { name: 'Request Basic' })).toBeInTheDocument()
   })
 
-  it('offers another month of a complimentary plan the clinic is on', async () => {
+  it('offers another free month of a complimentary plan the clinic is on', async () => {
     billing.fetchClinicBilling.mockResolvedValue(current('basic', { complimentary: true }))
     renderPage()
-    expect(await within(await card('Basic')).findByRole('button', { name: 'Request another month' })).toBeInTheDocument()
+    expect(await within(await card('Basic')).findByRole('button', { name: 'Request a free month' })).toBeInTheDocument()
+  })
+
+  it('puts Pay now beside the free-month request on a complimentary plan, so the clinic can choose', async () => {
+    switches.demo = true
+    billing.fetchDemoCheckoutAvailable.mockResolvedValue(true)
+    billing.fetchClinicBilling.mockResolvedValue(current('premium', { complimentary: true }))
+    renderPage()
+    const premium = await card('Premium')
+    const pay = await within(premium).findByRole('button', { name: 'Pay now' })
+    expect(within(premium).getByRole('button', { name: 'Request a free month' })).toBeInTheDocument()
+    expect(premium).toHaveTextContent(/Pay to keep Premium as a paid plan, or ask the Super Admin for another free month/)
+    await userEvent.click(pay)
+    expect(screen.getByRole('dialog', { name: 'Pay for the next month of Premium' })).toBeInTheDocument()
+  })
+
+  it('offers only the free-month request on a complimentary plan when no way to pay is on', async () => {
+    billing.fetchClinicBilling.mockResolvedValue(current('premium', { complimentary: true }))
+    renderPage()
+    const premium = await card('Premium')
+    expect(await within(premium).findByRole('button', { name: 'Request a free month' })).toBeInTheDocument()
+    expect(within(premium).queryByRole('button', { name: 'Pay now' })).toBeNull()
   })
 
   it('offers no request while a paid plan is running', async () => {

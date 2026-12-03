@@ -252,18 +252,7 @@ export function ClinicSubscriptionSection() {
           </Notice>
         ) : null}
 
-        <CurrentPlan
-          billing={billing.data}
-          usage={planUsage}
-          onPayNow={
-            payNow
-              ? () => {
-                  checkout.reset()
-                  setPayingNow(true)
-                }
-              : null
-          }
-        />
+        <CurrentPlan billing={billing.data} usage={planUsage} />
 
         <PlanRequestStatus
           request={latestRequest}
@@ -279,6 +268,10 @@ export function ClinicSubscriptionSection() {
                 plan={plan}
                 isCurrent={billing.data.current?.planCode === plan.code}
                 renewedByPayNow={payNow !== null}
+                onPayNow={() => {
+                  checkout.reset()
+                  setPayingNow(true)
+                }}
                 isBusy={checkout.isPending || toFree.isPending}
                 checkoutEnabled={checkoutEnabled}
                 demoAvailable={demoAvailable}
@@ -359,12 +352,9 @@ function ReturnNotice({ state, nextRenewal }: { state: ReturnState; nextRenewal:
 function CurrentPlan({
   billing,
   usage,
-  onPayNow,
 }: {
   billing: ClinicBilling
   usage: PlanUsage | null
-  /** Pay Now, when the current plan can be paid ahead (pay-now.ts). */
-  onPayNow: (() => void) | null
 }) {
   const current = billing.current
   const plan = billing.plans.find((p) => p.code === current?.planCode)
@@ -388,13 +378,6 @@ function CurrentPlan({
             : ` · paid until ${formatDate(current.periodEnd)}`
           : ''}
       </p>
-      {onPayNow ? (
-        <div className="mt-3">
-          <Button size="sm" onClick={onPayNow}>
-            Pay now
-          </Button>
-        </div>
-      ) : null}
       {usage ? (
         <ul className="mt-3 grid gap-1 text-sm text-body sm:grid-cols-3" aria-label="Accounts on this plan">
           <li data-numeric>{usageLabel(usage, 'clinic_admin')}</li>
@@ -419,8 +402,10 @@ type RequestState = 'available' | 'pending' | 'hidden'
 function PlanCard(props: {
   plan: Plan
   isCurrent: boolean
-  /** Pay Now on the current plan card above replaces "Renew for one more month". */
+  /** Pay Now (pay-now.ts) replaces "Renew for one more month" on the current plan's card. */
   renewedByPayNow: boolean
+  /** Opens Pay Now; shown on the current plan's card when it can be paid ahead. */
+  onPayNow: () => void
   isBusy: boolean
   checkoutEnabled: boolean
   demoAvailable: boolean
@@ -446,7 +431,11 @@ function PlanCard(props: {
         {plan.code === 'basic' || plan.code === 'premium' ? (
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              {isCurrent && props.renewedByPayNow ? null : props.demoAvailable ? (
+              {isCurrent && props.renewedByPayNow ? (
+                <Button size="sm" disabled={isBusy} onClick={props.onPayNow}>
+                  Pay now
+                </Button>
+              ) : props.demoAvailable ? (
                 <Link
                   to={`/admin/settings/checkout?plan=${plan.code}`}
                   className={buttonVariants({ size: 'sm', variant: isCurrent ? 'outline' : 'primary' })}
@@ -470,10 +459,15 @@ function PlanCard(props: {
                   variant={props.demoAvailable || props.checkoutEnabled || isCurrent ? 'outline' : 'primary'}
                   onClick={props.onRequest}
                 >
-                  {isCurrent ? 'Request another month' : `Request ${plan.name}`}
+                  {isCurrent ? 'Request a free month' : `Request ${plan.name}`}
                 </Button>
               ) : null}
             </div>
+            {isCurrent && props.renewedByPayNow && props.requestState === 'available' ? (
+              <p className="text-sm text-muted">
+                Pay to keep {plan.name} as a paid plan, or ask the Super Admin for another free month.
+              </p>
+            ) : null}
             {props.requestState === 'pending' ? (
               <p className="text-sm text-muted">A plan request is waiting for review.</p>
             ) : null}
