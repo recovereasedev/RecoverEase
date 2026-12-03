@@ -66,6 +66,9 @@ What the database guarantees (`tests/db/advance-renewal.test.ts`,
 - **One active subscription, never overlapping periods.** A repeated
   confirmation of the same payment returns `duplicate` and changes nothing. A
   failed or cancelled checkout changes nothing.
+- **A double click or second tab** gets "A payment is already in progress"
+  (HTTP 409). The Edge Function maps the database's refusal (SQLSTATE 23505)
+  to that message and expires the extra PayMongo session.
 - **Server-verified.** Payment is applied only by
   `billing_apply_paid_checkout`, which only `service_role` may execute. The
   Edge Function calls it after reading the session back from PayMongo
@@ -78,13 +81,24 @@ What the database guarantees (`tests/db/advance-renewal.test.ts`,
   minutes no longer blocks a new one. If it is then paid after all, each
   payment is applied once, so the clinic gets two months.
 
-**Enterprise.** Pay Now is never offered to Enterprise, and the demo
-simulator refuses it. One gap predates migration 77: when PayMongo checkout
-is switched on, an Enterprise clinic still sees "Subscribe to Basic/Premium",
-and a paid PayMongo checkout would replace its agreement with that plan.
-PayMongo checkout is off in production, so this cannot happen today. Close it
-(refuse in `billing_record_checkout` and hide the buttons) before switching
-checkout on.
+**Enterprise.** An Enterprise agreement is changed with RecoverEase, never by
+an online purchase:
+
+- Pay Now is never offered to an Enterprise clinic.
+- The demo simulator refuses Enterprise (migration 70).
+- Since migration 77, `billing_checkout_quote` refuses a clinic on an active
+  Enterprise agreement, and `billing_record_checkout` quotes through it. The
+  Edge Function quotes before it creates a PayMongo session, so no session is
+  ever made for that clinic, and the Clinic Admin sees "An Enterprise
+  agreement is changed with RecoverEase, not here" (HTTP 400).
+
+The Subscribe buttons are still drawn when PayMongo checkout is on. The
+server is what refuses.
+
+One gap remains, and only an operator can open it. Suppose a checkout is
+already open, and a Super Admin moves the clinic to Enterprise before that
+checkout is paid. The payment then still applies. Don't change a clinic's
+plan while one of its checkouts is pending.
 
 ## Secrets (names only)
 

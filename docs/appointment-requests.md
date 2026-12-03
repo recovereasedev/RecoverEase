@@ -10,7 +10,8 @@ keeps its old meaning (scheduled, attendance confirmed, completed, cancelled, no
 | Doctor    | The patient     | The patient only |
 
 The database decides the requester and the recipient. Nobody writes those
-columns. Only the recipient can answer, through `respond_appointment_request`.
+columns. A new booking also always starts as `scheduled`, whatever
+status the client sends; only a server-side write keeps the status it is given. Only the recipient can answer, through `respond_appointment_request`.
 Confirming records who answered and when. Declining cancels the appointment
 and frees its slot. Both sides are notified, and each notification opens the
 appointment.

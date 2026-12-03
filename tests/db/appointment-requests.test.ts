@@ -77,6 +77,42 @@ afterAll(async () => {
   await database.close()
 })
 
+describe('a new booking always starts as scheduled', () => {
+  it('whatever status the patient or doctor sends, so the request can be answered', async () => {
+    for (const status of ['confirmed', 'completed', 'cancelled', 'no_show']) {
+      const asked = await book('alice', `appointment_status='${status}'`)
+      expect(await read(asked)).toMatchObject({
+        appointment_status: 'scheduled',
+        appointment_request_status: 'pending',
+        appointment_request_recipient: 'doctor',
+      })
+      await asDoctorA(RESPOND, [asked, 'confirmed'])
+      expect((await read(asked)).appointment_request_status).toBe('confirmed')
+
+      const offered = await book('doctor', `appointment_status='${status}'`)
+      expect(await read(offered)).toMatchObject({
+        appointment_status: 'scheduled',
+        appointment_request_status: 'pending',
+        appointment_request_recipient: 'patient',
+      })
+      await asAlice(RESPOND, [offered, 'declined'])
+      expect(await read(offered)).toMatchObject({ appointment_request_status: 'declined', appointment_status: 'cancelled' })
+    }
+  })
+
+  it('a server-side write (no signed-in user) keeps the status it was given', async () => {
+    const [row] = await database.asService<{ appointment_id: string }>(
+      `insert into public.appointment (pat_id, doc_id, appointment_date, appointment_status)
+       values ($1, $2, now() - interval '40 days', 'completed') returning appointment_id`,
+      [fx.alicePatId, fx.doctorAId],
+    )
+    expect(await read(row!.appointment_id)).toMatchObject({
+      appointment_status: 'completed',
+      appointment_request_status: 'confirmed',
+    })
+  })
+})
+
 describe('a patient asks for an appointment', () => {
   it('is pending, from the patient, for the doctor to answer', async () => {
     const id = await book('alice')

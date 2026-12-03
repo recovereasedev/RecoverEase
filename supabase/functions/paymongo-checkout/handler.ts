@@ -67,6 +67,19 @@ export type CheckoutProvider = {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+/**
+ * A database refusal the Clinic Admin should read, by its SQLSTATE: not
+ * theirs (42501), a request the database will not take (23514), or a
+ * checkout already open for the clinic (23505, migration 77). Anything else
+ * stays a generic failure, so no database detail reaches the browser.
+ */
+export function refusalFromDatabase(error: { code?: string; message?: string }): Error {
+  if (error.code === '42501') return new AuthError(error.message ?? 'Not allowed', 403)
+  if (error.code === '23514') return new AuthError(error.message ?? 'Invalid request', 400)
+  if (error.code === '23505') return new AuthError(error.message ?? 'A payment is already in progress', 409)
+  return new Error('database error')
+}
+
 export function validateRequest(body: unknown): CheckoutRequest {
   if (typeof body !== 'object' || body === null) throw new AuthError('Invalid request', 400)
   const { action, plan, paymentId, method } = body as Record<string, unknown>

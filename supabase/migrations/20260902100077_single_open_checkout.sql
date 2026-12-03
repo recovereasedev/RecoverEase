@@ -17,9 +17,75 @@
 -- paid after all it still applies once and buys a further month - money is
 -- never lost and the subscription never overlaps.
 --
+-- billing_checkout_quote now also refuses a clinic on an active Enterprise
+-- agreement (check_violation), so a PayMongo purchase of Basic or Premium can
+-- never replace that agreement. The Edge Function quotes before it creates a
+-- PayMongo session, and billing_record_checkout quotes again, so neither step
+-- goes ahead. The demo simulator already refused Enterprise (migration 70).
+--
 -- The demo simulator (migration 70) is untouched: it records nothing pending.
 --
 -- Rollback: supabase/rollbacks/20260902100077_single_open_checkout.down.sql
+
+-- The quote (migration 68's body, with the Enterprise refusal added). Its
+-- grants are kept by create or replace: service_role only.
+create or replace function public.billing_checkout_quote(
+  p_user_id uuid,
+  p_plan_code text
+)
+returns table (
+  clinic_id uuid,
+  plan_code text,
+  plan_name text,
+  amount_centavos bigint,
+  currency text
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_clinic uuid;
+begin
+  select a.clinic_id into v_clinic
+    from public.admin a
+    join public.user_account ua on ua.user_id = a.user_id
+    join public.clinic c on c.clinic_id = a.clinic_id
+   where a.user_id = p_user_id
+     and ua.user_role = 'admin'
+     and c.clinic_status = 'active';
+
+  if v_clinic is null then
+    raise exception 'Only a Clinic Admin of an active clinic can subscribe'
+      using errcode = 'insufficient_privilege';
+  end if;
+
+  -- An Enterprise agreement is changed with RecoverEase, never replaced by an
+  -- online purchase (as the demo simulator already refuses, migration 70).
+  -- billing_record_checkout quotes through here, so both are refused.
+  if exists (
+    select 1 from public.clinic_subscription s
+     where s.clinic_id = v_clinic
+       and s.subscription_status = 'active'
+       and s.plan_code = 'enterprise'
+  ) then
+    raise exception 'An Enterprise agreement is changed with RecoverEase, not here'
+      using errcode = 'check_violation';
+  end if;
+
+  if p_plan_code is null or p_plan_code not in ('basic', 'premium') then
+    raise exception 'Only Basic or Premium can be bought online'
+      using errcode = 'check_violation';
+  end if;
+
+  return query
+    select v_clinic, p.plan_code, p.plan_name, p.plan_price_centavos, p.plan_currency
+      from public.subscription_plan p
+     where p.plan_code = p_plan_code
+       and p.plan_price_centavos > 0;
+end;
+$$;
 
 create or replace function public.billing_record_checkout(
   p_user_id uuid,

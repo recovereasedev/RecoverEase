@@ -173,6 +173,41 @@ describe('paying early for the current plan', () => {
   })
 })
 
+describe('an Enterprise clinic (migration 77)', () => {
+  beforeEach(async () => {
+    await database.asService(`delete from public.clinic_subscription where clinic_id = $1`, [clinicId])
+    await database.asService(
+      `insert into public.clinic_subscription
+         (clinic_id, plan_code, subscription_status, subscription_billing_interval, subscription_agreed_price_centavos)
+       values ($1, 'enterprise', 'active', 'custom', 1750000)`,
+      [clinicId],
+    )
+  })
+
+  it('cannot be quoted or start a PayMongo checkout for Basic or Premium, so its agreement is never replaced', async () => {
+    const [before] = await active()
+    for (const plan of ['basic', 'premium']) {
+      await expect(
+        database.asService(`select * from public.billing_checkout_quote($1, $2)`, [fx.adminUserId, plan]),
+      ).rejects.toThrow(/Enterprise agreement/)
+      await expect(checkout(plan)).rejects.toThrow(/Enterprise agreement/)
+    }
+    const [{ n }] = await database.asService<{ n: number }>(
+      `select count(*)::int as n from public.subscription_payment where clinic_id = $1`,
+      [clinicId],
+    )
+    expect(n).toBe(0)
+    expect(await active()).toEqual([before])
+    expect(before!.plan_code).toBe('enterprise')
+  })
+
+  it('refuses with check_violation, which the checkout function shows as a 400', async () => {
+    await expect(
+      database.asService(`select * from public.billing_checkout_quote($1, 'basic')`, [fx.adminUserId]),
+    ).rejects.toMatchObject({ code: '23514' })
+  })
+})
+
 describe('rolling back 77', () => {
   it('returns billing_record_checkout to what 76 left', async () => {
     const [through76, with77] = await Promise.all([

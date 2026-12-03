@@ -103,6 +103,10 @@ begin
     return new;
   end if;
 
+  -- A booking starts as scheduled, whatever status the client sent: only
+  -- then can the request be answered (respond_appointment_request requires
+  -- it), and attendance, completion or cancellation follow as updates.
+  new.appointment_status := 'scheduled';
   new.appointment_request_status := 'pending';
   new.appointment_requested_by := v_caller;
   new.appointment_request_responded_by := null;
