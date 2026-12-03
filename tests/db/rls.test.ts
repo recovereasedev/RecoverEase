@@ -881,11 +881,14 @@ describe('row level security', () => {
         [fx.aliceUserId],
       )
 
-      const bobsView = await database.asUser(
+      // Since migration 76 the fixture's published clinic announcement has
+      // notified Bob too, so his view is checked for whose rows it holds.
+      const bobsView = await database.asUser<{ notification_id: string; user_id: string }>(
         fx.bobUserId,
-        'select notification_id from public.notification',
+        'select notification_id, user_id from public.notification',
       )
-      expect(bobsView).toEqual([])
+      expect(bobsView.map((row) => row.notification_id)).not.toContain(inserted!.notification_id)
+      expect(bobsView.every((row) => row.user_id === fx.bobUserId)).toBe(true)
 
       // Earlier tests in this file cancel Alice's appointments, and since
       // F-02 each cancellation writes her a notice too. So this checks what

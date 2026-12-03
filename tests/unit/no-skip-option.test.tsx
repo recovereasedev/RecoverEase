@@ -11,6 +11,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const state = vi.hoisted(() => ({ today: [] as unknown[], mutate: vi.fn() }))
 
+// Patient Home's latest-announcement card and its realtime feed (migration
+// 76) are covered in latest-announcement.test.tsx.
+vi.mock('@/features/announcements/components/latest-announcement-card', () => ({
+  LatestAnnouncementCard: () => null,
+}))
+vi.mock('@/features/announcements/realtime', () => ({
+  useAnnouncementRealtime: () => undefined,
+  ANNOUNCEMENT_POLL_MS: 60_000,
+}))
+
 vi.mock('@/features/medications/hooks', () => ({
   // Dose conflicts (migration 48): none here.
   useMedicationConflicts: () => ({ data: [], isPending: false, error: null, refetch: vi.fn() }),

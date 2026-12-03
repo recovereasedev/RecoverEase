@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Megaphone } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 import { ClinicText } from '@/features/auth/display-text'
 import { EmptyState, StateView } from '@/components/feedback/state-view'
@@ -11,12 +12,13 @@ import {
   isPlatformAnnouncement,
   type ListedAnnouncement,
 } from '@/features/announcements/api'
+import { useAnnouncementRealtime } from '@/features/announcements/realtime'
 import { useQueryKeys } from '@/features/auth/use-query-keys'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { formatDateRelative } from '@/lib/format'
 
 /** Who a notice is from, as the patient knows them. */
-function sourceOf(announcement: ListedAnnouncement): string {
+export function announcementSource(announcement: ListedAnnouncement): string {
   if (isPlatformAnnouncement(announcement)) return 'From RecoverEase'
   if (isDoctorAnnouncement(announcement)) return 'From your doctor'
   return 'From your clinic'
@@ -36,6 +38,7 @@ function sourceOf(announcement: ListedAnnouncement): string {
 export function AnnouncementsPage() {
   const queryKeys = useQueryKeys()
   useDocumentTitle('Announcements')
+  useAnnouncementRealtime()
   const announcementsQuery = useQuery({
     queryKey: queryKeys.announcements.list(),
     queryFn: fetchAnnouncements,
@@ -77,13 +80,18 @@ export function AnnouncementsPage() {
                         announced that way too. */}
                     <article className="px-4 py-5 sm:px-5 sm:py-6">
                       <h2 className="text-balance text-headline-md text-heading">
-                        {announcement.announcement_title}
+                        <Link
+                          to={announcement.announcement_id}
+                          className="hover:underline focus-visible:underline"
+                        >
+                          {announcement.announcement_title}
+                        </Link>
                       </h2>
                       <p className="mt-1 text-sm text-muted">
                         {/* Who it is from, then when: a notice from
                             RecoverEase is about the service itself, not this
                             clinic's care. */}
-                        {sourceOf(announcement)}
+                        {announcementSource(announcement)}
                         {' · '}
                         {published ? (
                           // "Today", "Yesterday", then the dated day: how

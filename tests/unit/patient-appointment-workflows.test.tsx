@@ -23,6 +23,16 @@ const api = vi.hoisted(() => ({
 }))
 const requests = vi.hoisted(() => ({ data: [] as unknown[] }))
 
+// Patient Home's latest-announcement card and its realtime feed (migration
+// 76) are covered in latest-announcement.test.tsx.
+vi.mock('@/features/announcements/components/latest-announcement-card', () => ({
+  LatestAnnouncementCard: () => null,
+}))
+vi.mock('@/features/announcements/realtime', () => ({
+  useAnnouncementRealtime: () => undefined,
+  ANNOUNCEMENT_POLL_MS: 60_000,
+}))
+
 vi.mock('@/features/appointments/api', () => api)
 
 // The appointments page reads the patient's own requests directly.

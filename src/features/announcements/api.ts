@@ -51,6 +51,35 @@ export async function fetchAnnouncements(): Promise<ListedAnnouncement[]> {
 }
 
 /**
+ * The newest published announcement this reader may see, for Patient Home
+ * (migration 76): drafts never, and the RLS policy decides the audience.
+ */
+export async function fetchLatestAnnouncement(): Promise<Announcement | null> {
+  const { data, error } = await supabase
+    .from('announcement')
+    .select('*')
+    .not('announcement_published_at', 'is', null)
+    .order('announcement_published_at', { ascending: false })
+    .limit(1)
+
+  if (error) throw error
+  return data[0] ?? null
+}
+
+/** One announcement, or null when this reader may not see it. */
+export async function fetchAnnouncement(announcementId: string): Promise<ListedAnnouncement | null> {
+  const { data, error } = await supabase
+    .from('announcement')
+    .select('*, doctor ( doc_first_name, doc_last_name )')
+    .eq('announcement_id', announcementId)
+    .not('announcement_published_at', 'is', null)
+    .maybeSingle()
+
+  if (error) throw error
+  return data
+}
+
+/**
  * Who writes a clinic announcement: its Clinic Admin, or one of its doctors
  * (migration 36). Never a Super Admin - theirs go through their own
  * functions. The clinic is not sent: the database takes it from the author.

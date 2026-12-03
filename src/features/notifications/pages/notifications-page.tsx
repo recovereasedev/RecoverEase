@@ -18,6 +18,7 @@ import { Card, CardBody } from '@/components/ui/card'
 import type { ClinicRole } from '@/features/auth/types'
 import type { NotificationType } from '@/features/notifications/api'
 import { SendPatientNotification } from '@/features/notifications/components/send-patient-notification'
+import { notificationDestination } from '@/features/notifications/destination'
 import {
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
@@ -135,6 +136,11 @@ export function NotificationsPage() {
                       conversationPatientId && notification.chat_session_id
                         ? `/doctor/patients/${conversationPatientId}?tab=chat&session=${notification.chat_session_id}`
                         : null
+                    // Migration 74: the announcement or appointment it is
+                    // about, from its stored id.
+                    const destination = conversationPath
+                      ? null
+                      : notificationDestination(notification, role)
 
                     return (
                       <li
@@ -208,7 +214,7 @@ export function NotificationsPage() {
                           </div>
                         </div>
 
-                        {isUnread || conversationPath ? (
+                        {isUnread || conversationPath || destination ? (
                           <div className="flex gap-2 max-sm:self-end sm:shrink-0">
                             {conversationPath ? (
                               <Link
@@ -219,6 +225,23 @@ export function NotificationsPage() {
                                 })}
                               >
                                 View conversation
+                                <span className="sr-only">
+                                  : {notification.notification_message}
+                                </span>
+                              </Link>
+                            ) : null}
+                            {destination ? (
+                              <Link
+                                to={destination.path}
+                                onClick={() => {
+                                  if (isUnread) markOneRead(notification.notification_id)
+                                }}
+                                className={buttonVariants({
+                                  size: 'sm',
+                                  variant: 'outline',
+                                })}
+                              >
+                                {destination.label}
                                 <span className="sr-only">
                                   : {notification.notification_message}
                                 </span>

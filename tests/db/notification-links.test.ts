@@ -47,12 +47,13 @@ afterAll(async () => {
 
 describe('notification_announcement_id', () => {
   it('links an announcement notification to its announcement', async () => {
+    // A draft: publishing would notify the patients itself (migration 76).
     const [row] = await insertAsService({
-      user_id: fx.aliceUserId,
+      user_id: fx.bobUserId,
       notification_type: 'announcement',
       notification_message: 'Clinic update: closed on Friday',
       notification_source: 'announcement_published',
-      notification_announcement_id: fx.publishedAnnouncementId,
+      notification_announcement_id: fx.draftAnnouncementId,
     })
     expect(row).toBeDefined()
   })
@@ -181,7 +182,7 @@ describe('what the addressee may change', () => {
       notification_type: 'announcement',
       notification_message: 'Original message',
       notification_source: 'announcement_published',
-      notification_announcement_id: fx.publishedAnnouncementId,
+      notification_announcement_id: fx.draftAnnouncementId,
     })
     notificationId = (row as { notification_id: string }).notification_id
   })

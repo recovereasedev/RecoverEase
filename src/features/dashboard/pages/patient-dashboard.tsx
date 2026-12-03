@@ -31,6 +31,8 @@ import { calculateStreak } from '@/features/recovery-logs/api'
 import { useRecoveryLogs } from '@/features/recovery-logs/hooks'
 import { summariseGoals } from '@/features/treatment-plans/api'
 import { useTreatmentPlans } from '@/features/treatment-plans/hooks'
+import { LatestAnnouncementCard } from '@/features/announcements/components/latest-announcement-card'
+import { useAnnouncementRealtime } from '@/features/announcements/realtime'
 import { isDischarged } from '@/features/patient-care/api'
 import { usePatientCare } from '@/features/patient-care/hooks'
 import { isOpenCare } from '@/features/treatment-plans/api'
@@ -123,6 +125,8 @@ export function PatientDashboard() {
   )
   // The patient's care (migration 63) - never inferred from their plans.
   const ended = isDischarged(usePatientCare(patientId).data)
+  // A newly published announcement replaces the card's while Home is open.
+  useAnnouncementRealtime()
   const goalProgress = activePlan
     ? summariseGoals(activePlan.treatment_goal)
     : null
@@ -392,6 +396,9 @@ export function PatientDashboard() {
               </p>
             </CardBody>
           </Card>
+
+          {/* --- Latest announcement (migration 76), only when there is one */}
+          <LatestAnnouncementCard />
 
           {/* --- Upcoming care ------------------------------------------ */}
           <Card>

@@ -96,6 +96,11 @@ export const NotificationsPage = lazy(() =>
     default: m.NotificationsPage,
   })),
 )
+export const AnnouncementDetailPage = lazy(() =>
+  import('@/features/announcements/pages/announcement-detail-page').then((m) => ({
+    default: m.AnnouncementDetailPage,
+  })),
+)
 export const AnnouncementsPage = lazy(() =>
   import('@/features/announcements/pages/announcements-page').then((m) => ({
     default: m.AnnouncementsPage,
