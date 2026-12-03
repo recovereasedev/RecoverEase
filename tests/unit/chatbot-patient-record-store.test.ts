@@ -266,3 +266,87 @@ describe('the assigned doctor and clinic', () => {
     expect(await patientRecordStore(noClinic.client, PAT, DOC, deadline).careTeam()).toMatchObject({ clinicName: null, clinicActive: null })
   })
 })
+
+describe('the synthetic-data label (RecoverEase Clinic only)', () => {
+  const LABELLED = '783eee14-faf2-4fd4-bf7a-37dfb04841d5'
+  const OTHER = 'e0d42c98-0000-4000-8000-000000000000'
+  const L = 'SYNTHETIC DEFENSE DEMO — NOT FOR CLINICAL USE.'
+  const answers = () => ({
+    medication_schedule: [
+      {
+        medication_schedule_name: 'Paracetamol',
+        medication_schedule_dosage: '500 mg',
+        medication_schedule_frequency: 1,
+        medication_schedule_times: ['08:00:00'],
+        medication_schedule_instructions: `After meals. ${L}`,
+        medication_schedule_start_date: '2026-11-20',
+        medication_schedule_end_date: null,
+        medication_schedule_reminders_is_enabled: true,
+        prescription: { pat_id: PAT },
+      },
+    ],
+    treatment_plan: [
+      {
+        treatment_plan_id: 'plan-1',
+        pat_id: PAT,
+        treatment_plan_title: 'Knee recovery',
+        treatment_plan_description: `Strengthen the knee. ${L}`,
+        treatment_plan_status: 'active',
+        treatment_plan_start_date: '2026-11-01',
+        treatment_plan_end_date: null,
+        treatment_plan_discharged_at: null,
+        treatment_goal: [
+          {
+            treatment_goal_id: 'goal-1',
+            treatment_goal_description: `Walk 1 km ${L}`,
+            treatment_goal_status: 'in_progress',
+            treatment_goal_target_date: null,
+            treatment_goal_status_event: [],
+          },
+        ],
+      },
+    ],
+    recovery_phase: [
+      {
+        treatment_plan_id: 'plan-1',
+        recovery_phase_title: 'Initial Recovery',
+        recovery_phase_description: L,
+        recovery_phase_kind: 'initial',
+        recovery_phase_order: 1,
+        recovery_phase_status: 'active',
+        recovery_phase_start_date: null,
+        recovery_phase_end_date: null,
+        treatment_plan: { pat_id: PAT },
+      },
+    ],
+  })
+
+  async function read(clinicId: string | null) {
+    const { client } = fakeClient(answers())
+    const store = patientRecordStore(client, PAT, DOC, deadline, clinicId)
+    const [medicine] = await store.medications()
+    const [plan] = await store.treatmentPlans()
+    const [phase] = await store.roadmapPhases(['plan-1'])
+    return { medicine: medicine!, plan: plan!, phase: phase! }
+  }
+
+  it('is left out of every free-text field for the labelled clinic', async () => {
+    const { medicine, plan, phase } = await read(LABELLED)
+    expect(medicine.instructions).toBe('After meals.')
+    expect(plan.description).toBe('Strengthen the knee.')
+    expect(plan.goals[0]!.description).toBe('Walk 1 km')
+    // A field that held only the label is empty, not an empty string.
+    expect(phase.description).toBeNull()
+  })
+
+  it.each([
+    ['another clinic', OTHER],
+    ['an unknown clinic', null],
+  ])('is kept, as stored, for %s', async (_who, clinicId) => {
+    const { medicine, plan, phase } = await read(clinicId)
+    expect(medicine.instructions).toBe(`After meals. ${L}`)
+    expect(plan.description).toBe(`Strengthen the knee. ${L}`)
+    expect(plan.goals[0]!.description).toBe(`Walk 1 km ${L}`)
+    expect(phase.description).toBe(L)
+  })
+})

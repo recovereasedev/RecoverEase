@@ -1,6 +1,7 @@
 import { NotebookPen } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
+import { useEditableClinicText } from '@/features/auth/display-text'
 import { FormError } from '@/components/feedback/form-error'
 import { SavedNotice } from '@/components/feedback/state-view'
 
@@ -45,7 +46,8 @@ export function DailyEntryForm({
   onSave: (values: { moodRating: number | null; notes: string | null }) => void
 }) {
   const [mood, setMood] = useState<number | null>(initialMood)
-  const [notes, setNotes] = useState(initialNotes)
+  const editableNotes = useEditableClinicText(initialNotes)
+  const [notes, setNotes] = useState(editableNotes.initial)
   const formRef = useRef<HTMLFormElement>(null)
 
   // Focus goes back to the button that was pressed once a save succeeds.
@@ -71,7 +73,7 @@ export function DailyEntryForm({
         event.preventDefault()
         onSave({
           moodRating: mood,
-          notes: notes.trim() === '' ? null : notes.trim(),
+          notes: notes.trim() === '' ? null : editableNotes.toSave(notes).trim(),
         })
       }}
       className="space-y-6"

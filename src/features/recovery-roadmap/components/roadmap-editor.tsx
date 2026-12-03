@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Archive, ArrowDown, ArrowUp, CalendarClock, Check, CircleDashed, ListPlus, Pencil, RotateCcw } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 
-import { ClinicText } from '@/features/auth/display-text'
+import { ClinicText, useEditableClinicText } from '@/features/auth/display-text'
 import { FormError } from '@/components/feedback/form-error'
 import { ErrorState, LoadingState } from '@/components/feedback/state-view'
 import { StatusBadge } from '@/components/ui/badge'
@@ -503,7 +503,7 @@ function planRange(plan: PlanWithGoals): string {
     : `${formatDate(plan.treatment_plan_start_date)} or later`
 }
 
-function ActivityForm({
+export function ActivityForm({
   plan,
   activity,
   submitLabel,
@@ -517,7 +517,8 @@ function ActivityForm({
   onCancel: () => void
 }) {
   const [title, setTitle] = useState(activity?.recovery_activity_title ?? '')
-  const [description, setDescription] = useState(activity?.recovery_activity_description ?? '')
+  const editableDescription = useEditableClinicText(activity?.recovery_activity_description)
+  const [description, setDescription] = useState(editableDescription.initial)
   const [target, setTarget] = useState(activity?.recovery_activity_target_date ?? '')
   const [problems, setProblems] = useState<{ title?: string; target?: string }>({})
   const [saving, setSaving] = useState(false)
@@ -531,7 +532,7 @@ function ActivityForm({
     if (Object.keys(next).length > 0 || saving) return
     setSaving(true)
     try {
-      await onSubmit({ title: title.trim(), description: description.trim() || null, targetDate: target || null })
+      await onSubmit({ title: title.trim(), description: editableDescription.toSave(description).trim() || null, targetDate: target || null })
     } catch {
       // Shown above the roadmap, from the mutation; the form keeps what was typed.
     } finally {
@@ -545,7 +546,7 @@ function ActivityForm({
         <Input value={title} maxLength={200} onChange={(event) => setTitle(event.target.value)} />
       </Field>
       <Field label="Instructions">
-        <Textarea value={description} maxLength={2000} rows={2} onChange={(event) => setDescription(event.target.value)} />
+        <Textarea value={description} maxLength={2000 - editableDescription.reserved} rows={2} onChange={(event) => setDescription(event.target.value)} />
       </Field>
       <Field label="Target date" error={problems.target}>
         <Input type="date" value={target} onChange={(event) => setTarget(event.target.value)} />
