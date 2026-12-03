@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -81,7 +82,12 @@ const cancelButton = () => screen.getByRole('button', { name: /^Cancel$/ })
 describe('patient cancelling an appointment', () => {
   it('asks first, naming when, and sends nothing yet', () => {
     appointments.data = [appointment('scheduled')]
-    render(<PatientAppointmentsPage />)
+    render(
+      // The page reads a notification's ?appointment= link (migration 78).
+      <MemoryRouter>
+        <PatientAppointmentsPage />
+      </MemoryRouter>,
+    )
     fireEvent.click(cancelButton())
 
     const confirmation = within(screen.getByRole('dialog'))
@@ -93,7 +99,12 @@ describe('patient cancelling an appointment', () => {
 
   it('says it will be cancelled, the doctor is notified, and no reminder is sent', () => {
     appointments.data = [appointment('confirmed')]
-    render(<PatientAppointmentsPage />)
+    render(
+      // The page reads a notification's ?appointment= link (migration 78).
+      <MemoryRouter>
+        <PatientAppointmentsPage />
+      </MemoryRouter>,
+    )
     fireEvent.click(cancelButton())
 
     const confirmation = within(screen.getByRole('dialog'))
@@ -105,7 +116,12 @@ describe('patient cancelling an appointment', () => {
 
   it('cancels through the existing status mutation once confirmed', async () => {
     appointments.data = [appointment('scheduled')]
-    render(<PatientAppointmentsPage />)
+    render(
+      // The page reads a notification's ?appointment= link (migration 78).
+      <MemoryRouter>
+        <PatientAppointmentsPage />
+      </MemoryRouter>,
+    )
     fireEvent.click(cancelButton())
     fireEvent.click(screen.getByRole('button', { name: /Cancel appointment/ }))
 
@@ -118,7 +134,12 @@ describe('patient cancelling an appointment', () => {
 
   it('changes nothing when the patient keeps the appointment', () => {
     appointments.data = [appointment('scheduled')]
-    render(<PatientAppointmentsPage />)
+    render(
+      // The page reads a notification's ?appointment= link (migration 78).
+      <MemoryRouter>
+        <PatientAppointmentsPage />
+      </MemoryRouter>,
+    )
     fireEvent.click(cancelButton())
     fireEvent.click(screen.getByRole('button', { name: /Keep appointment/ }))
 
@@ -130,7 +151,12 @@ describe('patient cancelling an appointment', () => {
     // Only cancellation gained a step. Confirming is not destructive and
     // notifies nobody.
     appointments.data = [appointment('scheduled')]
-    render(<PatientAppointmentsPage />)
+    render(
+      // The page reads a notification's ?appointment= link (migration 78).
+      <MemoryRouter>
+        <PatientAppointmentsPage />
+      </MemoryRouter>,
+    )
     fireEvent.click(screen.getByRole('button', { name: /^Confirm$/ }))
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()

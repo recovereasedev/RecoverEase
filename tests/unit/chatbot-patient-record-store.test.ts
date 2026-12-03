@@ -128,6 +128,33 @@ describe('the patient record store', () => {
     )
   })
 
+  it('never calls an unanswered or declined appointment request an appointment (migration 78)', async () => {
+    const row = (id: string, extra: Record<string, unknown>) => ({
+      appointment_id: id,
+      appointment_date: '2026-12-01T02:00:00Z',
+      appointment_status: 'scheduled',
+      appointment_request_status: 'confirmed',
+      appointment_request_recipient: null,
+      pat_id: PAT,
+      ...extra,
+    })
+    const { client } = fakeClient({
+      appointment: [
+        row('legacy', {}),
+        row('asked', { appointment_request_status: 'pending', appointment_request_recipient: 'doctor' }),
+        row('offered', { appointment_request_status: 'pending', appointment_request_recipient: 'patient' }),
+        row('declined', { appointment_request_status: 'declined', appointment_status: 'cancelled' }),
+      ],
+    })
+    const { upcoming } = await patientRecordStore(client, PAT, DOC, deadline).appointments('2026-11-26T02:00:00Z')
+    expect(upcoming.map((a) => [a.appointmentId, a.status])).toEqual([
+      ['legacy', 'scheduled'],
+      ['asked', 'request_awaiting_doctor'],
+      ['offered', 'request_awaiting_you'],
+      ['declined', 'request_declined'],
+    ])
+  })
+
   it('refuses another patient’s appointment', async () => {
     const { client } = fakeClient({ appointment: [{ appointment_id: 'a', pat_id: 'pat-bob' }] })
     await expect(

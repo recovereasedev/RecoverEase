@@ -1,4 +1,35 @@
-import type { AppointmentStatus } from './api'
+import type { Appointment, AppointmentStatus } from './api'
+
+/**
+ * Where an appointment request stands, from the reader's side (migration 78),
+ * or null when there is nothing to say: a confirmed request, or an
+ * appointment from before requests existed.
+ */
+export type AppointmentRequestView = 'awaiting_you' | 'awaiting_doctor' | 'awaiting_patient' | 'declined'
+
+type RequestFields = Partial<
+  Pick<Appointment, 'appointment_request_status' | 'appointment_request_recipient'>
+>
+
+export function appointmentRequestView(
+  appointment: RequestFields,
+  viewer: 'patient' | 'doctor',
+): AppointmentRequestView | null {
+  if (appointment.appointment_request_status === 'declined') return 'declined'
+  if (appointment.appointment_request_status !== 'pending') return null
+  if (appointment.appointment_request_recipient === viewer) return 'awaiting_you'
+  return viewer === 'patient' ? 'awaiting_doctor' : 'awaiting_patient'
+}
+
+/**
+ * Whether both sides have agreed to the appointment. Only an agreed one can
+ * be attended, moved, closed out or reminded about; the database holds the
+ * same rule (migration 78). Rows from before 78 are agreed.
+ */
+export function isAgreedAppointment(appointment: RequestFields): boolean {
+  const status = appointment.appointment_request_status
+  return status !== 'pending' && status !== 'declined'
+}
 
 /**
  * Whether an appointment is still going to happen.

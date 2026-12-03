@@ -134,6 +134,11 @@ export type Database = {
           appointment_reminder_sent_at: string | null
           appointment_follow_up_of_care_event_id: string | null
           appointment_follow_up_of_plan_id: string | null
+          appointment_request_status: Database['public']['Enums']['appointment_request_status']
+          appointment_requested_by: string | null
+          appointment_request_recipient: 'patient' | 'doctor' | null
+          appointment_request_responded_by: string | null
+          appointment_request_responded_at: string | null
         }
         Insert: {
           appointment_id?: string
@@ -145,6 +150,11 @@ export type Database = {
           appointment_reminder_sent_at?: string | null
           appointment_follow_up_of_care_event_id?: string | null
           appointment_follow_up_of_plan_id?: string | null
+          appointment_request_status?: Database['public']['Enums']['appointment_request_status']
+          appointment_requested_by?: string | null
+          appointment_request_recipient?: 'patient' | 'doctor' | null
+          appointment_request_responded_by?: string | null
+          appointment_request_responded_at?: string | null
         }
         Update: {
           appointment_id?: string
@@ -156,6 +166,11 @@ export type Database = {
           appointment_reminder_sent_at?: string | null
           appointment_follow_up_of_care_event_id?: string | null
           appointment_follow_up_of_plan_id?: string | null
+          appointment_request_status?: Database['public']['Enums']['appointment_request_status']
+          appointment_requested_by?: string | null
+          appointment_request_recipient?: 'patient' | 'doctor' | null
+          appointment_request_responded_by?: string | null
+          appointment_request_responded_at?: string | null
         }
         Relationships: [
           {
@@ -1677,6 +1692,10 @@ export type Database = {
         Args: { from_doc_id: string; to_doc_id: string; expected_count: number; expected_appointment_count?: number }
         Returns: number
       }
+      respond_appointment_request: {
+        Args: { p_appointment_id: string; p_decision: string }
+        Returns: Database['public']['Tables']['appointment']['Row']
+      }
       admin_set_clinic_timezone: {
         Args: { new_timezone: string }
         Returns: string
@@ -1934,6 +1953,7 @@ export type Database = {
       }
     }
     Enums: {
+      appointment_request_status: 'pending' | 'confirmed' | 'declined'
       appointment_status: 'scheduled' | 'confirmed' | 'completed' | 'cancelled' | 'no_show'
       audit_scope: 'platform' | 'administration' | 'clinical'
       clinic_status: 'active' | 'inactive'

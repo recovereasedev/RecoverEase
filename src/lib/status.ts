@@ -120,6 +120,44 @@ export const rescheduleRequestStatus: Record<
 }
 
 /**
+ * An appointment request's state as the reader sees it (migration 78). Shown
+ * in place of the appointment's own status while it is not agreed.
+ */
+export const appointmentRequestStatus = {
+  awaiting_you: {
+    label: 'Awaiting your reply',
+    icon: Clock,
+    tone: 'warning',
+    description: 'Confirm or decline this appointment.',
+  },
+  awaiting_doctor: {
+    label: 'Awaiting doctor',
+    icon: Clock,
+    tone: 'warning',
+    description: 'Your doctor has not answered yet.',
+  },
+  awaiting_patient: {
+    label: 'Awaiting patient',
+    icon: Clock,
+    tone: 'warning',
+    description: 'The patient has not answered yet.',
+  },
+  declined: {
+    label: 'Declined',
+    icon: XCircle,
+    tone: 'danger',
+    description: 'This appointment request was declined.',
+  },
+  // A request still unanswered when its time came.
+  unanswered: {
+    label: 'Not answered',
+    icon: MinusCircle,
+    tone: 'neutral',
+    description: 'Nobody answered this appointment request in time.',
+  },
+} satisfies Record<string, StatusDescriptor>
+
+/**
  * A care plan is Active or Discharged (migration 61); the doctor alone moves
  * it between the two.
  */

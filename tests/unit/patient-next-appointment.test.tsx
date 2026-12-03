@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router-dom'
 import { render, screen, within } from '@testing-library/react'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -90,7 +91,12 @@ describe('the next appointment on the patient’s Appointments page', () => {
   it('does not put a cancelled future appointment forward as the next one', () => {
     const cancelled = appointment('a-cancelled', 'cancelled', 2)
     appointments.data = [cancelled]
-    render(<PatientAppointmentsPage />)
+    render(
+      // The page reads a notification's ?appointment= link (migration 78).
+      <MemoryRouter>
+        <PatientAppointmentsPage />
+      </MemoryRouter>,
+    )
 
     expect(nextCard()).not.toBeInTheDocument()
     // Still listed, with its status, so the patient can see it was called off.
@@ -102,7 +108,12 @@ describe('the next appointment on the patient’s Appointments page', () => {
     const cancelled = appointment('a-cancelled', 'cancelled', 2)
     const scheduled = appointment('a-scheduled', 'scheduled', 9)
     appointments.data = [cancelled, scheduled]
-    render(<PatientAppointmentsPage />)
+    render(
+      // The page reads a notification's ?appointment= link (migration 78).
+      <MemoryRouter>
+        <PatientAppointmentsPage />
+      </MemoryRouter>,
+    )
 
     const next = nextCard()!
     expect(next).toBeInTheDocument()
@@ -123,7 +134,12 @@ describe('the next appointment on the patient’s Appointments page', () => {
     const first = appointment('a-cancelled-1', 'cancelled', 2)
     const second = appointment('a-cancelled-2', 'cancelled', 6)
     appointments.data = [first, second]
-    render(<PatientAppointmentsPage />)
+    render(
+      // The page reads a notification's ?appointment= link (migration 78).
+      <MemoryRouter>
+        <PatientAppointmentsPage />
+      </MemoryRouter>,
+    )
 
     expect(nextCard()).not.toBeInTheDocument()
     expect(screen.queryByText(INSTRUCTION)).not.toBeInTheDocument()
@@ -140,7 +156,12 @@ describe('the next appointment on the patient’s Appointments page', () => {
     const scheduled = appointment('a-scheduled', 'scheduled', 3)
     const confirmed = appointment('a-confirmed', 'confirmed', 6)
     appointments.data = [confirmed, scheduled]
-    render(<PatientAppointmentsPage />)
+    render(
+      // The page reads a notification's ?appointment= link (migration 78).
+      <MemoryRouter>
+        <PatientAppointmentsPage />
+      </MemoryRouter>,
+    )
 
     const next = nextCard()!
     expect(within(next).getByText(when(scheduled))).toBeInTheDocument()
@@ -152,14 +173,24 @@ describe('the next appointment on the patient’s Appointments page', () => {
   it('puts a confirmed appointment forward too - only cancelled ones are passed over', () => {
     const confirmed = appointment('a-confirmed', 'confirmed', 4)
     appointments.data = [confirmed]
-    render(<PatientAppointmentsPage />)
+    render(
+      // The page reads a notification's ?appointment= link (migration 78).
+      <MemoryRouter>
+        <PatientAppointmentsPage />
+      </MemoryRouter>,
+    )
 
     expect(within(nextCard()!).getByText(when(confirmed))).toBeInTheDocument()
   })
 
   it('keeps the existing empty state, without the attendance instruction, when nothing is booked', () => {
     appointments.data = []
-    render(<PatientAppointmentsPage />)
+    render(
+      // The page reads a notification's ?appointment= link (migration 78).
+      <MemoryRouter>
+        <PatientAppointmentsPage />
+      </MemoryRouter>,
+    )
 
     expect(screen.getByRole('region', { name: 'Upcoming' })).toBeInTheDocument()
     expect(screen.getByText('No upcoming appointments')).toBeInTheDocument()

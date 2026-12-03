@@ -25,6 +25,7 @@ import { ProgressBar } from '@/components/ui/progress'
 import { PulseLine } from '@/components/ui/pulse-line'
 import { useAppointments, useSetAppointmentStatus } from '@/features/appointments/hooks'
 import { useCurrentUser } from '@/features/auth/auth-context'
+import { appointmentRequestView } from '@/features/appointments/appointment-rules'
 import { patientDoseState, pickNextDose } from '@/features/medications/dose-status'
 import { useDoses, useSetDoseStatus } from '@/features/medications/hooks'
 import { calculateStreak } from '@/features/recovery-logs/api'
@@ -41,7 +42,7 @@ import { useDocumentTitle } from '@/hooks/use-document-title'
 import { useFocusRecovery } from '@/hooks/use-focus-recovery'
 import { useNow } from '@/hooks/use-now'
 import { formatDate, formatDateTime, formatTime, toDateKey } from '@/lib/format'
-import { patientAppointmentStatus, patientDoseStatus } from '@/lib/status'
+import { appointmentRequestStatus, patientAppointmentStatus, patientDoseStatus } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
 function greeting(now = new Date()): string {
@@ -118,6 +119,7 @@ export function PatientDashboard() {
         new Date(a.appointment_date).getTime() -
         new Date(b.appointment_date).getTime(),
     )[0]
+  const nextRequest = nextAppointment ? appointmentRequestView(nextAppointment, 'patient') : null
 
   // Open care: an active plan (migration 61: Active or Discharged).
   const activePlan = plansQuery.data?.find((plan) =>
@@ -429,10 +431,24 @@ export function PatientDashboard() {
                     </span>
                   </p>
                 </div>
-                <StatusBadge
-                  status={patientAppointmentStatus[nextAppointment.appointment_status]}
-                />
-                {nextAppointment.appointment_status === 'scheduled' ? (
+                {nextRequest ? (
+                  <StatusBadge status={appointmentRequestStatus[nextRequest]} />
+                ) : (
+                  <StatusBadge
+                    status={patientAppointmentStatus[nextAppointment.appointment_status]}
+                  />
+                )}
+                {/* Migration 78: the doctor booked it; the answer is given
+                    on the appointments page, with its decline confirmation. */}
+                {nextRequest === 'awaiting_you' ? (
+                  <Link
+                    to={`/patient/appointments?appointment=${nextAppointment.appointment_id}`}
+                    className={buttonVariants({ variant: 'secondary', block: true })}
+                  >
+                    Answer request
+                  </Link>
+                ) : null}
+                {nextAppointment.appointment_status === 'scheduled' && !nextRequest ? (
                   <Button
                     block
                     variant="secondary"

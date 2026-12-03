@@ -461,6 +461,8 @@ describe('the patient-care lifecycle (migration 63)', () => {
       await expect(
         asDoctorB('update public.appointment set appointment_follow_up_of_care_event_id = null where appointment_id = $1', [first]),
       ).rejects.toThrow(/follow-up mark/)
+      // Migration 78: Carol's booking is a request the doctor accepts first.
+      await asDoctorB(`select public.respond_appointment_request($1, 'confirmed')`, [first])
       await asDoctorB(`update public.appointment set appointment_status = 'confirmed' where appointment_id = $1`, [first])
 
       await asDoctorB(REOPEN, [fx.carolPatId])

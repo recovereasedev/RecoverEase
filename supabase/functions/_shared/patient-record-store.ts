@@ -170,7 +170,18 @@ export function patientRecordStore(
     },
 
     async appointments(nowIso) {
-      const columns = 'appointment_id, appointment_date, appointment_status, pat_id'
+      // Migration 78: an appointment request nobody has accepted is not an
+      // agreed appointment, and the reply must not call it one.
+      const appointmentRecordStatus = (row: Row): string => {
+        if (row.appointment_request_status === 'declined') return 'request_declined'
+        if (row.appointment_request_status === 'pending') {
+          return row.appointment_request_recipient === 'patient' ? 'request_awaiting_you' : 'request_awaiting_doctor'
+        }
+        return text(row.appointment_status)
+      }
+      const columns =
+        'appointment_id, appointment_date, appointment_status, appointment_request_status, ' +
+        'appointment_request_recipient, pat_id'
       const [upcoming, recent] = await Promise.all([
         rows(
           client
@@ -198,7 +209,7 @@ export function patientRecordStore(
         return {
           appointmentId: text(row.appointment_id),
           at: text(row.appointment_date),
-          status: text(row.appointment_status),
+          status: appointmentRecordStatus(row),
         }
       }
       return { upcoming: upcoming.map(toRecord), recent: recent.map(toRecord) }

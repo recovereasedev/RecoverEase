@@ -40,7 +40,8 @@ describe('the guidance assistant’s patient records', () => {
         join public.prescription p on p.prescription_id = ms.prescription_id
        where p.pat_id = $1`,
     appointments: `
-      select appointment_id, appointment_date, appointment_status, pat_id
+      select appointment_id, appointment_date, appointment_status, appointment_request_status,
+             appointment_request_recipient, pat_id
         from public.appointment where pat_id = $1`,
     rescheduleRequests: `
       select rr.reschedule_request_date, rr.reschedule_request_status, a.pat_id

@@ -12,7 +12,12 @@ import { Card, CardBody } from '@/components/ui/card'
 import { Dialog } from '@/components/ui/dialog'
 import { ListRow, ListRows } from '@/components/ui/list-row'
 import { PageSection } from '@/components/ui/section-heading'
-import { isActiveAppointment } from '@/features/appointments/appointment-rules'
+import {
+  appointmentRequestView,
+  isActiveAppointment,
+  isAgreedAppointment,
+} from '@/features/appointments/appointment-rules'
+import { AppointmentRequestAnswer } from '@/features/appointments/components/appointment-request-answer'
 import { RescheduleRequestDecision } from '@/features/appointments/components/reschedule-request-decision'
 import { ScheduleAppointmentDialog } from '@/features/appointments/components/schedule-appointment-dialog'
 import {
@@ -21,10 +26,11 @@ import {
   useRescheduleRequests,
   useSetAppointmentStatus,
 } from '@/features/appointments/hooks'
+import { useAppointmentAnchor } from '@/features/appointments/use-appointment-anchor'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { useFocusRecovery } from '@/hooks/use-focus-recovery'
 import { formatDateTime } from '@/lib/format'
-import { appointmentStatus, rescheduleRequestStatus } from '@/lib/status'
+import { appointmentRequestStatus, appointmentStatus, rescheduleRequestStatus } from '@/lib/status'
 import { fullName } from '@/lib/utils'
 
 /**
@@ -47,6 +53,8 @@ export function DoctorAppointmentsPage() {
   const requestsQuery = useRescheduleRequests()
   const decide = useDecideRescheduleRequest()
   const setStatus = useSetAppointmentStatus()
+  // A notification's link to one appointment (migration 74).
+  const anchor = useAppointmentAnchor(!appointmentsQuery.isPending)
   // "Mark completed", "Mark no-show", "Approve and move" and "Decline" leave
   // with the row they decide, as does a cancelled appointment's "Cancel" once
   // its dialog has handed focus back to it: keyboard focus moves on to the
@@ -246,9 +254,14 @@ export function DoctorAppointmentsPage() {
                           )
                         : 'Patient'
 
+                      // Migration 78: a request still waiting for an answer.
+                      const request = appointmentRequestView(appointment, 'doctor')
+
                       return (
                         <ListRow
                           key={appointment.appointment_id}
+                          id={`appointment-${appointment.appointment_id}`}
+                          highlighted={anchor === appointment.appointment_id}
                           title={
                             appointment.patient ? (
                               <Link
@@ -276,16 +289,25 @@ export function DoctorAppointmentsPage() {
                               ) : null}
                               <StatusBadge
                                 status={
-                                  appointmentStatus[appointment.appointment_status]
+                                  request
+                                    ? appointmentRequestStatus[request]
+                                    : appointmentStatus[appointment.appointment_status]
                                 }
                               />
                             </span>
                           }
                           actions={
-                            // Ahead of the visit the only thing to do is call
-                            // it off. Completed or no-show waits until it has
-                            // happened (NA-01).
+                            // The patient asked for this time: the doctor
+                            // answers it. Otherwise, ahead of the visit the
+                            // only thing to do is call it off. Completed or
+                            // no-show waits until it has happened (NA-01).
+                            request === 'awaiting_you' &&
                             isActiveAppointment(appointment.appointment_status) ? (
+                              <AppointmentRequestAnswer
+                                appointmentId={appointment.appointment_id}
+                                description={`${name}, ${formatDateTime(appointment.appointment_date)}`}
+                              />
+                            ) : isActiveAppointment(appointment.appointment_status) ? (
                               <Button
                                 size="sm"
                                 variant="ghost"
@@ -325,9 +347,14 @@ export function DoctorAppointmentsPage() {
                 <ListRows>
                   {past.slice(0, 30).map((appointment) => {
                     const failed = failedStatusFor(appointment.appointment_id)
+                    // A request nobody answered in time is not a visit to
+                    // close out (migration 78).
+                    const request = appointmentRequestView(appointment, 'doctor')
                     return (
                       <ListRow
                         key={appointment.appointment_id}
+                        id={`appointment-${appointment.appointment_id}`}
+                        highlighted={anchor === appointment.appointment_id}
                         className="py-3"
                         title={
                           appointment.patient
@@ -341,14 +368,19 @@ export function DoctorAppointmentsPage() {
                         status={
                           <StatusBadge
                             status={
-                              appointmentStatus[appointment.appointment_status]
+                              request === 'declined'
+                                ? appointmentRequestStatus.declined
+                                : request
+                                  ? appointmentRequestStatus.unanswered
+                                  : appointmentStatus[appointment.appointment_status]
                             }
                           />
                         }
                         actions={
                           // A visit whose time has passed and that is still
                           // open is waiting to be closed out (NA-01).
-                          isActiveAppointment(appointment.appointment_status) ? (
+                          isActiveAppointment(appointment.appointment_status) &&
+                          isAgreedAppointment(appointment) ? (
                             <>
                               <Button
                                 size="sm"
