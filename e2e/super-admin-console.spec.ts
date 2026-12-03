@@ -65,7 +65,7 @@ test.describe('the authenticator step', () => {
     expect(stub.factorsNow().map((factor) => factor.status)).toEqual(['verified'])
 
     const nav = page.getByRole('navigation', { name: 'Main' })
-    await expect(nav.getByRole('link')).toHaveText(['Overview', 'Clinics', 'Enterprise requests', 'Announcements', 'Audit log'])
+    await expect(nav.getByRole('link')).toHaveText(['Overview', 'Clinics', 'Enterprise requests', 'Plan requests', 'Announcements', 'Audit log'])
     // The platform sends no notifications, so there is no bell.
     await expect(page.getByRole('link', { name: /Notifications/ })).toHaveCount(0)
   })

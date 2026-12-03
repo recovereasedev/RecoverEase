@@ -1,6 +1,6 @@
 # Subscription plan limits, the Super Admin clinic directory and Enterprise requests
 
-Migrations **71** (`20260902100071_subscription_plan_limits.sql`) and **72** (`20260902100072_enterprise_inquiries.sql`), plus the `create-account` Edge Function and the web app.
+Migrations **71** (`20260902100071_subscription_plan_limits.sql`), **72** (`20260902100072_enterprise_inquiries.sql`) and **73** (`20260902100073_plan_requests.sql`, Basic and Premium requests), plus the `create-account` Edge Function and the web app.
 
 **Status:** draft PR only. Nothing is applied to production, deployed or released. Release only **after the 4 Dec 2026 defense**, with Kean's approval (see "Release order").
 
@@ -113,6 +113,36 @@ Migrations **71** (`20260902100071_subscription_plan_limits.sql`) and **72** (`2
 - **Menu:** "Settings" carries the same unread-reply count as the Contact us button (same query, same database function, so the clinic always comes from the signed-in Clinic Admin). Reading the conversation clears both. Nothing is shown when there are none, before migration 72, or on an error.
 - **Doctors** (Clinic Admin) and **Patients** (doctor): the Add button is disabled at the limit, with the reason shown.
 
+## Basic and Premium plan requests (migration 73, 3 Dec 2026)
+
+Design: `docs/superpowers/specs/2026-12-03-plan-requests-design.md`.
+
+- **Clinic Admin (Settings → Subscription):**
+  - Basic and Premium have **Request Basic** and **Request Premium**.
+    - Where checkout or the demo simulator is on, the button sits beside Subscribe.
+    - Elsewhere it replaces the old "Online payment is not available yet" sentence.
+    - On a complimentary plan the clinic is already on, it reads **Request another month**.
+  - The dialog shows:
+    - the current plan, the requested plan, the advertised price and the limits
+    - "Submitting this request does not charge your clinic. The Super Admin must review and approve it."
+    - an optional message
+  - **The latest request:**
+    - "Pending review" with **Withdraw request**, or the decision with the Super Admin's response.
+    - A withdrawn request is not shown.
+  - **No request is offered or accepted while a paid Basic or Premium is running.** Approval could never replace it.
+- **Super Admin (`/platform/plan-requests`, menu "Plan requests" with an unseen-count badge):**
+  - Each request shows the clinic, its live plan and source, the requested plan, the date, active-account counts against the requested limits, the message and the status.
+  - Approve and Decline each take an optional response.
+  - Opening the inbox marks pending requests as seen.
+  - Counts only: no doctor or patient names.
+- **Approval:**
+  - It calls migration 71's `super_admin_assign_clinic_plan` in the same transaction. That gives a complimentary month from approval, assigned by the Super Admin, with no payment row, so it is never revenue.
+  - Replacing a running complimentary month or Enterprise plan needs the Super Admin's confirmation (`replace_active_required`).
+  - A running paid plan is never replaced (`paid_subscription_running`).
+  - Each request is decided once.
+- **Decline** changes only the request.
+- **Expiry:** migration 68's job returns the clinic to Free. Migration 71's limits apply, and nobody is removed.
+
 ## The demo payment simulator (decided) and two known payment-classification issues
 
 1. **The demo payment simulator grants a plan from a button press.** Requirement 7 says paid entitlement must follow verified payment confirmation.
@@ -147,12 +177,13 @@ A clinic's subscription governs **that clinic's** accounts. It must not restrict
 ## Release order (after 4 Dec, each step with approval)
 
 1. Take a manual backup (Free plan, no PITR), as before every production migration.
-2. Apply migration **71**, then **72**, in a quiet window clear of the cron buffers. Record them in migration history.
+2. Apply migration **71**, then **72**, then **73**, in a quiet window clear of the cron buffers. Record them in migration history.
 3. Deploy **`create-account`** after 71. Deployed before 71, it refuses every doctor and patient registration with a 503.
-4. Merge the PR (Vercel promotes it). The web app must come after 71 and 72: the new screens read their functions and columns.
+4. Merge the PR (Vercel promotes it). The web app must come after 71, 72 and 73: the new screens read their functions and columns.
 5. Smoke-test as the Super Admin, a Clinic Admin and a doctor.
 
-**Rollback:** run `supabase/rollbacks/20260902100072_enterprise_inquiries.down.sql`, then `…071_subscription_plan_limits.down.sql`.
+**Rollback:** run `supabase/rollbacks/20260902100073_plan_requests.down.sql`, then `…072_enterprise_inquiries.down.sql`, then `…071_subscription_plan_limits.down.sql`.
+- **73's rollback** refuses while any plan request exists. 73 must go first: its table references `clinic_subscription`.
 - **72's rollback** refuses while any conversation exists.
 - **71's rollback** refuses while a complimentary or Enterprise-with-limits subscription is active.
 - **Neither** touches accounts or clinical data.
@@ -172,6 +203,21 @@ A clinic's subscription governs **that clinic's** accounts. It must not restrict
   - access refusals;
   - the Enterprise thread and its RLS;
   - both rollbacks.
+- **Database, migration 73:** `tests/db/plan-requests.test.ts` covers:
+  - Basic and Premium submission
+  - duplicates, withdrawal, and refusal while a paid plan runs
+  - clinic isolation and unauthorised access
+  - approval as a complimentary month with no payment or revenue
+  - decline
+  - deciding once, and never deciding a withdrawn request
+  - confirmation before replacing a complimentary month
+  - protection of a paid plan
+  - expiry to Free and over-limit behaviour
+  - the unread count
+  - the rollback
+- **Unit, migration 73:**
+  - `tests/unit/plan-requests.test.tsx` covers the Clinic Admin's buttons, dialog, status and withdrawal.
+  - `tests/unit/platform-plan-requests.test.tsx` covers the inbox, approve and decline, the replace confirmation, the paid block, and the badge.
 - **Other suites:** they run with the three triggers **off** (`createTestDatabase({ planLimits: true })` keeps them on). The shared fixture predates the limits.
 - **Unit:**
   - `tests/unit/create-account-handler.test.ts`: the capacity check runs before the login exists.
