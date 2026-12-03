@@ -37,34 +37,23 @@ about them changes.
 - **Withdrawn requests.** A request cancelled before anyone answered reads
   "Cancelled".
 
-## When a pending request's time passes (no expiry policy yet)
+## When a pending request's time passes (decided: no expiry)
 
-There is **no expiry policy**. Today, with nobody answering:
+Kean decided on 2026-12-04: **an unanswered request does not expire.** It is
+never declined or cancelled automatically. Once its time passes, with nobody
+having answered:
 
 - the request stays `pending` in the database, and `appointment_status` stays
   `scheduled`;
 - it can no longer be answered ("This appointment time has passed"), attended,
   completed or marked as a no-show;
-- either side can still cancel it;
+- either side can still cancel it by hand;
 - it gets no reminder, and it is not counted as an upcoming appointment;
 - the appointment history shows it as **"Not answered"**;
 - it keeps its time slot, which is in the past and so blocks nothing.
 
 `tests/db/appointment-requests.test.ts` ("a request still pending when its
-time has passed") pins this behaviour, so any later policy changes it
-knowingly.
-
-**Business decision needed:**
-
-- Should an unanswered request expire, and when: at its start time, or some
-  hours before?
-- When it expires, should it be cancelled automatically, declined, or left as
-  it is?
-- Should either side be told, and who? The patient, the doctor, or both?
-- Should the request also expire if the patient is discharged or reassigned
-  while it is pending?
-
-Until those answers exist, nothing expires automatically.
+time has passed") pins this behaviour.
 
 ## Rollback
 
