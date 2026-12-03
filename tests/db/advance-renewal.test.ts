@@ -1,5 +1,8 @@
+import { readFile } from 'node:fs/promises'
+
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
+import { catalog } from './helpers/catalog'
 import { createTestDatabase, type TestDatabase } from './helpers/database'
 import { seedFixture, type Fixture } from './helpers/fixtures'
 
@@ -15,8 +18,10 @@ import { seedFixture, type Fixture } from './helpers/fixtures'
  *   - one active subscription, always;
  *   - a repeated confirmation changes nothing; a failed or cancelled checkout
  *     changes nothing;
- *   - two checkouts opened side by side and both paid buy two months, each
- *     payment applied exactly once.
+ *   - a second checkout is refused while one is still open (migration 77),
+ *     so one renewal is not paid twice by a double click or a second tab;
+ *     a checkout abandoned for 30 minutes stops blocking, and if it is paid
+ *     after all it buys a further month - applied once, never lost.
  */
 
 let database: TestDatabase
@@ -113,15 +118,41 @@ describe('paying early for the current plan', () => {
   it('changes nothing when the checkout fails or is cancelled', async () => {
     const [before] = await active()
     const failed = await checkout()
-    const cancelled = await checkout()
     await database.asService(`select public.billing_mark_unpaid($1, null, 'failed')`, [failed.checkoutId])
+    const cancelled = await checkout()
     await database.asService(`select public.billing_mark_unpaid($1, null, 'cancelled')`, [cancelled.checkoutId])
     expect(await active()).toEqual([before])
   })
 
-  it('applies two checkouts opened side by side once each: two months, one subscription', async () => {
+  it('refuses a second checkout while the first is still open (migration 77)', async () => {
+    const [before] = await active()
+    await checkout()
+    await expect(checkout()).rejects.toThrow(/already in progress/i)
+    await expect(checkout('premium')).rejects.toThrow(/already in progress/i)
+    const [{ n }] = await database.asService<{ n: number }>(
+      `select count(*)::int as n from public.subscription_payment where clinic_id = $1`,
+      [clinicId],
+    )
+    expect(n).toBe(1)
+    expect(await active()).toEqual([before])
+  })
+
+  it('a finished or cancelled checkout does not block the next one', async () => {
+    const first = await checkout()
+    await database.asService(`select public.billing_mark_unpaid($1, null, 'cancelled')`, [first.checkoutId])
+    const second = await checkout()
+    expect(await pay(second)).toBe('activated')
+    expect(await pay(await checkout())).toBe('activated')
+  })
+
+  it('a checkout abandoned past the window stops blocking; each payment still applies once', async () => {
     const [before] = await active()
     const first = await checkout()
+    await database.asService(
+      `update public.subscription_payment set payment_created_at = now() - interval '31 minutes'
+        where provider_checkout_id = $1`,
+      [first.checkoutId],
+    )
     const second = await checkout()
     expect(await pay(first)).toBe('activated')
     expect(await pay(second)).toBe('activated')
@@ -139,5 +170,22 @@ describe('paying early for the current plan', () => {
   it('never marks the paid period complimentary', async () => {
     expect(await pay(await checkout())).toBe('activated')
     expect((await active())[0]!.complimentary).toBe(false)
+  })
+})
+
+describe('rolling back 77', () => {
+  it('returns billing_record_checkout to what 76 left', async () => {
+    const [through76, with77] = await Promise.all([
+      createTestDatabase({ stopAfter: '20260902100076' }),
+      createTestDatabase({ stopAfter: '20260902100077' }),
+    ])
+    try {
+      await with77.db.exec(
+        await readFile('supabase/rollbacks/20260902100077_single_open_checkout.down.sql', 'utf8'),
+      )
+      expect(await catalog(with77)).toEqual(await catalog(through76))
+    } finally {
+      await Promise.all([through76.close(), with77.close()])
+    }
   })
 })

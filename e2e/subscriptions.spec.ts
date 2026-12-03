@@ -125,7 +125,7 @@ test.describe('the Clinic Admin’s subscription', () => {
 
     await page.getByRole('button', { name: 'Subscribe to Basic' }).click()
     await expect(page.getByRole('heading', { name: 'PayMongo test checkout' })).toBeVisible()
-    expect(sent).toEqual([{ action: 'create', plan: 'basic' }])
+    expect(sent).toEqual([{ action: 'create', plan: 'basic', method: 'card' }])
   })
 
   test('recent payments show the status and the PayMongo mode apart, on a phone too', async ({ page, signInAs }) => {
@@ -162,7 +162,7 @@ test.describe('the Clinic Admin’s subscription', () => {
     await page.goto('/admin/settings')
     await page.getByRole('button', { name: 'Subscribe to Premium' }).click()
     await expect(page.getByRole('alert')).toContainText('Online payment is not set up yet')
-    expect(sent).toEqual([{ action: 'create', plan: 'premium' }])
+    expect(sent).toEqual([{ action: 'create', plan: 'premium', method: 'card' }])
   })
 
   for (const [param, action, status, text] of [
@@ -189,4 +189,62 @@ test.describe('the Clinic Admin’s subscription', () => {
       expect(stub.requests.filter((r) => r.includes('subscription'))).toEqual([])
     })
   }
+})
+
+test.describe('Pay Now', () => {
+  // A paid Basic month with most of a year left: Pay Now does not wait for renewal.
+  const RUNNING_BASIC = {
+    ...FREE,
+    subscription_id: 'sub-basic',
+    plan_code: 'basic',
+    subscription_period_start: '2026-11-01T00:00:00Z',
+    subscription_period_end: '2027-09-30T00:00:00Z',
+    subscription_complimentary: false,
+  }
+
+  for (const [label, method] of [
+    ['QR / E-Wallet', 'qr_wallet'],
+    ['Credit / Debit Card', 'card'],
+  ] as const) {
+    test(`pays the next month ahead with ${label}, sending only the plan and the method`, async ({ page, signInAs }) => {
+      await signInAs('admin', { ...billingTables(), clinic_subscription: [RUNNING_BASIC] })
+      const sent = await stubCheckout(page, () => ({
+        checkoutUrl: 'https://checkout.paymongo.com/cs_test_client#stub',
+        paymentId: PAYMENT_ID,
+      }))
+      await page.route('https://checkout.paymongo.com/**', (route) =>
+        route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>PayMongo test checkout</h1>' }),
+      )
+      await page.goto('/admin/settings')
+      await page.getByRole('button', { name: 'Pay now' }).click()
+
+      const dialog = page.getByRole('dialog', { name: 'Pay for the next month of Basic' })
+      await expect(dialog).toContainText('₱999.00')
+      await expect(dialog).toContainText('added after your current period ends')
+      await dialog.getByText(label).click()
+      await dialog.getByRole('button', { name: 'Continue to payment' }).click()
+
+      await expect(page.getByRole('heading', { name: 'PayMongo test checkout' })).toBeVisible()
+      expect(sent).toEqual([{ action: 'create', plan: 'basic', method }])
+    })
+  }
+
+  test('the method dialog fits a phone screen', async ({ page, signInAs }) => {
+    await page.setViewportSize({ width: 375, height: 812 })
+    await signInAs('admin', { ...billingTables(), clinic_subscription: [RUNNING_BASIC] })
+    await page.goto('/admin/settings')
+    await page.getByRole('button', { name: 'Pay now' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Pay for the next month of Basic' })
+    await expect(dialog.getByRole('button', { name: 'Continue to payment' })).toBeVisible()
+    const box = await dialog.boundingBox()
+    expect(box!.x).toBeGreaterThanOrEqual(0)
+    expect(box!.x + box!.width).toBeLessThanOrEqual(375)
+  })
+
+  test('is not offered on Free', async ({ page, signInAs }) => {
+    await signInAs('admin', billingTables())
+    await page.goto('/admin/settings')
+    await expect(page.getByRole('list', { name: 'Plans' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Pay now' })).toHaveCount(0)
+  })
 })

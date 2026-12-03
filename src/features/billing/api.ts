@@ -197,9 +197,16 @@ async function invokeCheckout<T>(body: Record<string, unknown>): Promise<T> {
   return data
 }
 
-/** Starts a PayMongo test checkout; the browser is sent to the URL it returns. */
-export async function startCheckout(plan: 'basic' | 'premium'): Promise<{ checkoutUrl: string; paymentId: string }> {
-  const result = await invokeCheckout<{ checkoutUrl: string; paymentId: string }>({ action: 'create', plan })
+/**
+ * Starts a PayMongo test checkout; the browser is sent to the URL it returns.
+ * The method is only a choice of screen - QR / e-wallet or card - which the
+ * server maps to PayMongo's payment methods; the price is the server's.
+ */
+export async function startCheckout(
+  plan: 'basic' | 'premium',
+  method: DemoMethod = 'card',
+): Promise<{ checkoutUrl: string; paymentId: string }> {
+  const result = await invokeCheckout<{ checkoutUrl: string; paymentId: string }>({ action: 'create', plan, method })
   if (!result.checkoutUrl.startsWith('https://checkout.paymongo.com/')) {
     throw new Error('The payment service returned an unexpected address.')
   }
