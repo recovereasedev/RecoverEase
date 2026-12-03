@@ -53,6 +53,7 @@ describe('database schema', () => {
       'patient',
       'patient_care_event',
       'paymongo_webhook_event',
+      'plan_request',
       'prescription',
       'recovery_activity',
       'recovery_activity_event',

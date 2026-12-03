@@ -35,6 +35,8 @@ const MIGRATION_68 = 'supabase/migrations/20260902100068_clinic_subscriptions.sq
 const ROLLBACK_68 = 'supabase/rollbacks/20260902100068_clinic_subscriptions.down.sql'
 const MIGRATION_69 = 'supabase/migrations/20260902100069_subscription_payment_livemode.sql'
 const ROLLBACK_69 = 'supabase/rollbacks/20260902100069_subscription_payment_livemode.down.sql'
+// Plan requests reference subscriptions: 73 is rolled back before 68.
+const ROLLBACK_73 = 'supabase/rollbacks/20260902100073_plan_requests.down.sql'
 const script = (path: string) => readFile(join(process.cwd(), path), 'utf8')
 
 let checkoutSeq = 0
@@ -649,6 +651,7 @@ describe('migration 68 rollback', () => {
   it('removes everything it added and can be applied again', async () => {
     const database = await createTestDatabase()
     try {
+      await database.db.exec(await script(ROLLBACK_73))
       await database.db.exec(await script(ROLLBACK_69))
       await database.db.exec(await script(ROLLBACK_68))
       const [gone] = await database.asService<{ n: number }>(
