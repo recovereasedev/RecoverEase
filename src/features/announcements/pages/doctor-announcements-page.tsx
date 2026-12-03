@@ -23,8 +23,6 @@ export function DoctorAnnouncementsPage() {
       author={{ doctorId }}
       canManage={(announcement) => isMine(announcement.doc_id)}
       audienceOf={(announcement) => (isMine(announcement.doc_id) ? 'For your patients' : null)}
-      description="Your notices for your patients, with your Clinic Admin's and RecoverEase's. You can change the ones you wrote."
-      emptyDescription="Create one to notify your patients."
       composerNote="It reaches your patients only. Keep it to practical notices, such as clinic hours or leave - nothing about one patient's care."
     />
   )

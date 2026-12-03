@@ -266,16 +266,12 @@ describe('the Clinic Admin’s announcements', () => {
     })
   })
 
-  it('says whom its announcements reach, and so does its empty state', async () => {
+  it('shows a short empty state', async () => {
     api.fetchAnnouncements.mockResolvedValue([])
     renderPage(<AdminAnnouncementsPage />)
 
-    expect(
-      screen.getByText(
-        "Notices for everyone in your clinic, your doctors' notices for their patients, and any notices from RecoverEase.",
-      ),
-    ).toBeInTheDocument()
-    expect(await screen.findByText('Create one to notify everyone in your clinic.')).toBeInTheDocument()
+    expect(await screen.findByText('No announcements yet')).toBeInTheDocument()
+    expect(screen.queryByText(/Create one to notify/)).not.toBeInTheDocument()
   })
 })
 
@@ -343,17 +339,12 @@ describe('a doctor’s announcements', () => {
     })
   })
 
-  it('speaks of their patients, not the clinic, and so does its empty state', async () => {
+  it('shows a short empty state', async () => {
     api.fetchAnnouncements.mockResolvedValue([])
     renderPage(<DoctorAnnouncementsPage />)
 
-    expect(
-      screen.getByText(
-        "Your notices for your patients, with your Clinic Admin's and RecoverEase's. You can change the ones you wrote.",
-      ),
-    ).toBeInTheDocument()
-    expect(await screen.findByText('Create one to notify your patients.')).toBeInTheDocument()
-    expect(screen.queryByText(/everyone in your clinic/)).not.toBeInTheDocument()
+    expect(await screen.findByText('No announcements yet')).toBeInTheDocument()
+    expect(screen.queryByText(/Create one to notify/)).not.toBeInTheDocument()
   })
 })
 
@@ -377,13 +368,11 @@ describe('the patient’s announcements', () => {
     expect(screen.queryAllByRole('button')).toEqual([])
   })
 
-  it('names all three sources in its description and its empty state', async () => {
+  it('shows a short empty state', async () => {
     api.fetchAnnouncements.mockResolvedValue([])
     renderPage(<AnnouncementsPage />)
 
-    expect(screen.getByText('Notices from your clinic, your doctor and RecoverEase.')).toBeInTheDocument()
-    expect(
-      await screen.findByText('Notices from your clinic, your doctor and RecoverEase will appear here.'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('No announcements')).toBeInTheDocument()
+    expect(screen.queryByText(/will appear here/)).not.toBeInTheDocument()
   })
 })

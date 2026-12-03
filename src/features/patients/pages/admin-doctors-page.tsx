@@ -66,7 +66,6 @@ export function AdminDoctorsPage() {
     <>
       <PageHeader
         title="Doctor accounts"
-        description="Clinician accounts and their access to the system."
         actions={
           <Button
             className="max-sm:w-full"
@@ -160,7 +159,6 @@ export function AdminDoctorsPage() {
               <EmptyState
                 icon={Stethoscope}
                 title="No doctor accounts"
-                description="Register a doctor to give them access to the system."
               />
             }
           >

@@ -180,7 +180,6 @@ export function PlatformClinicsPage() {
       <div ref={focusRecovery}>
         <PageHeader
           title="Clinics"
-          description="Every clinic on RecoverEase, its subscription and how close it is to its plan's limits."
           actions={
             <Button className="max-sm:w-full" onClick={openComposer}>
               <Plus aria-hidden="true" />
@@ -278,7 +277,6 @@ export function PlatformClinicsPage() {
         isOpen={isCreating}
         onClose={() => setCreating(false)}
         title="New clinic"
-        description="It starts active, with RecoverEase's default settings and none of another clinic's."
         footer={
           <>
             <Button variant="ghost" onClick={() => setCreating(false)}>

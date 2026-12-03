@@ -155,7 +155,7 @@ export function PlatformClinicDetailPage() {
               </div>
 
               <div className="mt-section grid gap-section lg:mt-section-lg lg:grid-cols-2">
-                <PageSection title="Clinic Admins" description="The clinic's administrators and how to reach them.">
+                <PageSection title="Clinic Admins">
                   <Card className="p-4 sm:p-5">
                     {data.clinicAdmins.length === 0 ? (
                       <p className="text-sm text-muted">No Clinic Admin yet.</p>
@@ -179,7 +179,7 @@ export function PlatformClinicDetailPage() {
                   </Card>
                 </PageSection>
 
-                <PageSection title="Subscription history" description="Every plan this clinic has had, newest first.">
+                <PageSection title="Subscription history">
                   <Card className="p-4 sm:p-5">
                     <ul className="divide-y divide-[var(--color-border)]">
                       {data.history.map((sub) => (
@@ -342,7 +342,7 @@ function SubscriptionCard({
   }
 
   return (
-    <PageSection title="Subscription" description="The plan this clinic is on now.">
+    <PageSection title="Subscription">
       <Card className="p-4 sm:p-5">
         {sub ? (
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
@@ -456,7 +456,7 @@ function SubscriptionCard({
 function UsageCard({ detail }: { detail: ClinicDetail }) {
   const usage = detail.planUsage
   return (
-    <PageSection title="Accounts against plan limits" description="Active accounts only; deactivated ones do not count.">
+    <PageSection title="Accounts against plan limits">
       <Card className="p-4 sm:p-5">
         {usage ? (
           <>

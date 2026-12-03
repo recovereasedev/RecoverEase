@@ -37,8 +37,6 @@ export function AdminAnnouncementsPage() {
       author={{ adminId }}
       canManage={(announcement) => !isPlatformAnnouncement(announcement)}
       audienceOf={doctorAudience}
-      description="Notices for everyone in your clinic, your doctors' notices for their patients, and any notices from RecoverEase."
-      emptyDescription="Create one to notify everyone in your clinic."
     />
   )
 }

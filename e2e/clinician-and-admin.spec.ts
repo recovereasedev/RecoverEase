@@ -347,11 +347,7 @@ test.describe('administrator boundaries', () => {
       page.getByRole('heading', { level: 1, name: /audit log/i }),
     ).toBeVisible()
 
-    // The page states the rule, and the row demonstrates it: which column
-    // changed, never what it changed to.
-    await expect(
-      page.getByText(/show which fields changed, never their contents/i),
-    ).toBeVisible()
+    // The row shows which column changed, never what it changed to.
     await expect(page.getByText('pat contact no')).toBeVisible()
     await expect(page.getByText('0917')).toHaveCount(0)
   })

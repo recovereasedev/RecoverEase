@@ -142,7 +142,6 @@ export function SystemSettingsPage() {
     <>
       <PageHeader
         title="System settings"
-        description="Configuration for your clinic: how RecoverEase behaves for its staff and patients."
       />
 
       <div className="mb-section-lg">

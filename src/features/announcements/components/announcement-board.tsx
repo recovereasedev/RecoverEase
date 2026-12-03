@@ -3,6 +3,7 @@ import { Megaphone, Trash2 } from 'lucide-react'
 import { useRef, useState, type MouseEvent } from 'react'
 import { flushSync } from 'react-dom'
 
+import { ClinicText } from '@/features/auth/display-text'
 import { FormError } from '@/components/feedback/form-error'
 import { EmptyState, StateView } from '@/components/feedback/state-view'
 import { PageHeader } from '@/components/layout/page-header'
@@ -40,8 +41,6 @@ export type AnnouncementBoardProps = {
    * the page has nothing to add.
    */
   audienceOf?: (announcement: ListedAnnouncement) => string | null
-  description: string
-  emptyDescription: string
   /** Under the composer's title. */
   composerNote?: string
 }
@@ -66,9 +65,7 @@ export function AnnouncementBoard({
   author,
   canManage,
   audienceOf,
-  description,
-  emptyDescription,
-  composerNote = 'Save it as a draft, or publish it straight away.',
+  composerNote,
 }: AnnouncementBoardProps) {
   const queryKeys = useQueryKeys()
   const queryClient = useQueryClient()
@@ -170,7 +167,6 @@ export function AnnouncementBoard({
       <div ref={focusRecovery}>
         <PageHeader
           title="Announcements"
-          description={description}
           actions={
             <Button className="max-sm:w-full" onClick={openComposer}>
               <Megaphone aria-hidden="true" />
@@ -189,7 +185,6 @@ export function AnnouncementBoard({
               <EmptyState
                 icon={Megaphone}
                 title="No announcements yet"
-                description={emptyDescription}
               />
             </Card>
           }
@@ -241,7 +236,7 @@ export function AnnouncementBoard({
                         </div>
 
                         <p className="mt-3 max-w-prose whitespace-pre-wrap text-pretty leading-relaxed text-body">
-                          {announcement.announcement_content}
+                          <ClinicText>{announcement.announcement_content}</ClinicText>
                         </p>
 
                         {!manageable ? (
@@ -324,7 +319,7 @@ export function AnnouncementBoard({
         isOpen={isComposerOpen}
         onClose={() => setComposerOpen(false)}
         title="New announcement"
-        description={composerNote}
+        {...(composerNote ? { description: composerNote } : {})}
         footer={
           <>
             <Button variant="ghost" onClick={() => setComposerOpen(false)}>

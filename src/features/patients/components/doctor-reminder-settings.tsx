@@ -86,11 +86,6 @@ export function DoctorReminderSettings({
                   <span className="block font-medium text-heading">
                     Send me a reminder the day before each appointment
                   </span>
-                  <span className="block text-sm text-muted">
-                    Turning this off stops that notification only. Your
-                    appointments still appear in RecoverEase, and your
-                    patients are still reminded.
-                  </span>
                 </span>
               </label>
             </fieldset>

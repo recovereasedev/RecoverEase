@@ -70,12 +70,12 @@ describe('a treatment goal past its target date', () => {
   } as never
 
   it('is worded for whoever reads the recovery progress', () => {
-    const { unmount } = render(<GoalSnapshotView snapshot={snapshot} today="2026-11-07" audience="patient" />)
+    const { unmount } = render(<GoalSnapshotView snapshot={snapshot} audience="patient" />)
     expect(screen.getByText('Target date passed')).toBeInTheDocument()
     expect(screen.queryByText('Missed')).not.toBeInTheDocument()
     unmount()
 
-    render(<GoalSnapshotView snapshot={snapshot} today="2026-11-07" audience="doctor" />)
+    render(<GoalSnapshotView snapshot={snapshot} audience="doctor" />)
     expect(screen.getByText('Missed')).toBeInTheDocument()
   })
 })

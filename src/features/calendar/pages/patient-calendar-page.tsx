@@ -116,7 +116,6 @@ export function PatientCalendarPage() {
     <>
       <PageHeader
         title="Calendar"
-        description="Your medicines, appointments and mood check-ins, day by day."
       />
 
       <StateView

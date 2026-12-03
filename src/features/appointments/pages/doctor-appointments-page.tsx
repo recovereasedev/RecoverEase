@@ -2,6 +2,7 @@ import { CalendarPlus, CalendarX } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { ClinicText } from '@/features/auth/display-text'
 import { FormError } from '@/components/feedback/form-error'
 import { EmptyState, StateView } from '@/components/feedback/state-view'
 import { PageHeader } from '@/components/layout/page-header'
@@ -96,7 +97,6 @@ export function DoctorAppointmentsPage() {
     <>
       <PageHeader
         title="Appointments"
-        description="Your clinic schedule and reschedule requests."
         actions={
           <Button onClick={() => setSchedulingOpen(true)}>
             <CalendarPlus aria-hidden="true" />
@@ -205,7 +205,7 @@ export function DoctorAppointmentsPage() {
                         >
                           {request.reschedule_request_reason ? (
                             <p className="mb-3 rounded-[var(--radius-md)] bg-surface-sunken px-3 py-2 text-sm leading-relaxed text-body">
-                              “{request.reschedule_request_reason}”
+                              “<ClinicText>{request.reschedule_request_reason}</ClinicText>”
                             </p>
                           ) : null}
 

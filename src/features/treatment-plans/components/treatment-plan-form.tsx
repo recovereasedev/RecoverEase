@@ -9,6 +9,7 @@ import {
   useCreateTreatmentPlan,
   useUpdateTreatmentPlan,
 } from '@/features/treatment-plans/hooks'
+import { useEditableClinicText } from '@/features/auth/display-text'
 import { toDateKey } from '@/lib/format'
 
 /**
@@ -44,9 +45,8 @@ export function TreatmentPlanForm({
   const mutation = plan ? update : create
 
   const [title, setTitle] = useState(plan?.treatment_plan_title ?? '')
-  const [description, setDescription] = useState(
-    plan?.treatment_plan_description ?? '',
-  )
+  const editableDescription = useEditableClinicText(plan?.treatment_plan_description)
+  const [description, setDescription] = useState(editableDescription.initial)
   const [startDate, setStartDate] = useState(
     plan?.treatment_plan_start_date ?? toDateKey(),
   )
@@ -86,7 +86,7 @@ export function TreatmentPlanForm({
           planId: plan.treatment_plan_id,
           changes: {
             treatment_plan_title: title.trim(),
-            treatment_plan_description: description.trim() || null,
+            treatment_plan_description: editableDescription.toSave(description).trim() || null,
             treatment_plan_start_date: startDate,
             treatment_plan_end_date: endDate || null,
           },

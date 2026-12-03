@@ -105,7 +105,6 @@ export function DoctorReportsPage() {
             printout of this page is the list of generated reports. */}
         <PageHeader
           title="Reports"
-          description="Recovery reports you have generated."
           className="print:hidden"
         />
 
@@ -230,7 +229,6 @@ export function DoctorReportsPage() {
                     <EmptyState
                       icon={FileBarChart}
                       title="No reports yet"
-                      description="Reports you generate will be listed here."
                     />
                   }
                 >

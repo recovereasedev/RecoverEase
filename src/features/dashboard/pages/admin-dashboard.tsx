@@ -68,7 +68,6 @@ export function AdminDashboard() {
     <>
       <PageHeader
         title="System overview"
-        description="Accounts, activity and configuration."
       />
 
       {statsQuery.isPending ? (
@@ -115,7 +114,6 @@ export function AdminDashboard() {
             <PageSection
               className="lg:col-span-2"
               title="Recent activity"
-              description="The latest security-sensitive changes."
               action={
                 <Link
                   to="/admin/audit"

@@ -312,11 +312,6 @@ describe('who generated each report (module 9.5)', () => {
   it('says a report generated before its figures were kept has none, and offers nothing for it', async () => {
     const items = await rows()
 
-    expect(
-      screen.getByText(
-        'Each report generated: who generated it, and when. A report keeps the figures it was generated with, so it can be downloaded again exactly as it was. Reports generated before this was added did not keep theirs.',
-      ),
-    ).toBeInTheDocument()
     for (const item of items) {
       expect(item).toHaveTextContent('Its figures were not kept')
       expect(within(item).queryAllByRole('button')).toEqual([])

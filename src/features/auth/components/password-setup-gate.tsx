@@ -155,7 +155,6 @@ export function PasswordSetupGate({ children }: { children: ReactNode }) {
             label="Confirm new password"
             required
             error={form.formState.errors.confirmPassword?.message}
-            description="Type the same password again so a typo cannot lock you out."
           >
             <Input
               type={showPassword ? 'text' : 'password'}

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { ClinicText, useEditableClinicText } from '@/features/auth/display-text'
 import { FormError } from '@/components/feedback/form-error'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
@@ -24,9 +25,9 @@ export function instructionsToSave(text: string): string | null {
 }
 
 /** Why the text typed cannot be saved, if it cannot. */
-export function instructionsError(text: string): string | undefined {
-  return text.trim().length > INSTRUCTIONS_MAX
-    ? `Instructions can be at most ${INSTRUCTIONS_MAX} characters.`
+export function instructionsError(text: string, max: number = INSTRUCTIONS_MAX): string | undefined {
+  return text.trim().length > max
+    ? `Instructions can be at most ${max} characters.`
     : undefined
 }
 
@@ -35,10 +36,12 @@ export function InstructionsField({
   value,
   onChange,
   error,
+  max = INSTRUCTIONS_MAX,
 }: {
   value: string
   onChange: (value: string) => void
   error?: string | undefined
+  max?: number
 }) {
   return (
     <Field
@@ -48,12 +51,12 @@ export function InstructionsField({
     >
       <Textarea
         rows={3}
-        maxLength={INSTRUCTIONS_MAX}
+        maxLength={max}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
       <p className="text-right text-xs text-muted" data-numeric>
-        {value.length} / {INSTRUCTIONS_MAX}
+        {value.length} / {max}
       </p>
     </Field>
   )
@@ -71,7 +74,7 @@ export function MedicineInstructions({
     <div className="rounded-[var(--radius-md)] border border-[var(--color-border)] px-3 py-2">
       <p className="text-xs font-medium text-muted">Instructions</p>
       <p className="mt-0.5 whitespace-pre-wrap break-words text-sm leading-relaxed text-heading">
-        {text}
+        <ClinicText>{text}</ClinicText>
       </p>
     </div>
   )
@@ -149,17 +152,19 @@ function EditInstructionsDialog({
   onSaved: () => void
 }) {
   const update = useUpdateMedicationInstructions(patientId)
-  const [text, setText] = useState(schedule.medication_schedule_instructions ?? '')
+  const editable = useEditableClinicText(schedule.medication_schedule_instructions)
+  const max = INSTRUCTIONS_MAX - editable.reserved
+  const [text, setText] = useState(editable.initial)
   const [error, setError] = useState<string>()
 
   const save = () => {
-    const problem = instructionsError(text)
+    const problem = instructionsError(text, max)
     setError(problem)
     if (problem) return
     update.mutate(
       {
         scheduleId: schedule.medication_schedule_id,
-        instructions: instructionsToSave(text),
+        instructions: instructionsToSave(editable.toSave(text)),
       },
       { onSuccess: onSaved },
     )
@@ -185,6 +190,7 @@ function EditInstructionsDialog({
       <div className="space-y-3">
         <InstructionsField
           value={text}
+          max={max}
           onChange={(value) => {
             setText(value)
             setError(undefined)

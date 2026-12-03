@@ -74,7 +74,7 @@ test('a doctor reads RecoverEase’s and their Clinic Admin’s announcements, a
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Announcements' }).click()
   await expect(page).toHaveURL(/\/doctor\/announcements$/)
   await expect(
-    page.getByText("Your notices for your patients, with your Clinic Admin's and RecoverEase's. You can change the ones you wrote."),
+    page.getByRole('heading', { level: 1, name: 'Announcements' }),
   ).toBeVisible()
 
   const platform = notice(page, 'Planned maintenance')
@@ -125,7 +125,7 @@ test('a patient sees their doctor’s announcement as from their doctor', async 
   await signInAs('patient', { announcement: [PLATFORM_NOTICE, CLINIC_NOTICE, DOCTOR_NOTICE] })
   await page.goto('/patient/announcements')
 
-  await expect(page.getByText('Notices from your clinic, your doctor and RecoverEase.')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Announcements' })).toBeVisible()
   await expect(notice(page, 'Wound care clinic').getByText('From your doctor')).toBeVisible()
   await expect(notice(page, 'Wound care clinic').getByText(/Cruz/)).toHaveCount(0)
   await expect(notice(page, 'Clinic hours').getByText('From your clinic')).toBeVisible()

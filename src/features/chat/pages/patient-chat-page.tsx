@@ -1081,10 +1081,6 @@ export function PatientChatPage() {
             </Button>
           </div>
 
-          <p className="px-4 pb-2 pt-4 text-sm text-muted lg:hidden">
-            Your conversations with the {ASSISTANT}.
-          </p>
-
           <StateView
             isPending={sessionsQuery.isPending}
             error={sessionsQuery.error}

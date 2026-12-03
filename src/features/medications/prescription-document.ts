@@ -72,6 +72,8 @@ export type PrescriptionDocumentInput = {
   clinicName: string | null
   schedules: readonly ScheduleWithPrescription[]
   generatedAt: Date
+  /** Formats the stored notes and instructions for display (`useDisplayText`). */
+  display?: <T extends string | null | undefined>(text: T) => T
 }
 
 export type PrescriptionGroup = {
@@ -303,7 +305,17 @@ export async function buildPrescriptionPdf(
 ): Promise<DownloadableFile> {
   const { doc, sheet } = await createSheetDocument('Prescription', input.generatedAt)
 
-  const groups = groupPrescriptions(input.schedules)
+  const display = input.display ?? (<T,>(text: T) => text)
+  const groups = groupPrescriptions(
+    input.schedules.map((schedule) => ({
+      ...schedule,
+      medication_schedule_instructions: display(schedule.medication_schedule_instructions),
+      prescription: schedule.prescription && {
+        ...schedule.prescription,
+        prescription_notes: display(schedule.prescription.prescription_notes),
+      },
+    })),
+  )
   if (groups.length === 0) drawNothingPrescribed(sheet, input)
   for (const group of groups) drawPrescription(sheet, input, group)
 

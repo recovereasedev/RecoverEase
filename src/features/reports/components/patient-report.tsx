@@ -1,3 +1,4 @@
+import { ClinicText } from '@/features/auth/display-text'
 import type { ScheduleWithPrescription } from '@/features/medications/api'
 import type { Doctor } from '@/features/patients/api'
 import { MOOD_OPTIONS } from '@/features/recovery-logs/components/mood-scale'
@@ -291,7 +292,7 @@ export function PatientReport({
                   {moodText(log.recovery_log_mood_rating)}
                 </ReportCell>
                 <ReportCell className="whitespace-pre-wrap text-body">
-                  {log.recovery_log_notes ?? (
+                  {log.recovery_log_notes != null ? <ClinicText>{log.recovery_log_notes}</ClinicText> : (
                     <span className="italic text-muted">No notes for this day.</span>
                   )}
                 </ReportCell>
@@ -344,7 +345,7 @@ export function PatientReport({
                     </div>
                     {plan.treatment_plan_description ? (
                       <p className="mt-1 whitespace-pre-wrap text-[11px] leading-4 text-body">
-                        {plan.treatment_plan_description}
+                        <ClinicText>{plan.treatment_plan_description}</ClinicText>
                       </p>
                     ) : null}
                     {progress.total > 0 ? (
@@ -440,7 +441,7 @@ export function PatientReport({
                     </span>
                     {schedule.prescription?.prescription_notes ? (
                       <span className="mt-0.5 block whitespace-pre-wrap text-muted">
-                        {schedule.prescription.prescription_notes}
+                        <ClinicText>{schedule.prescription.prescription_notes}</ClinicText>
                       </span>
                     ) : null}
                   </ReportCell>
@@ -554,7 +555,7 @@ export function PatientReport({
                     {reportDateTime(note.doctor_note_created_at)}
                   </p>
                   <p className="mt-1 whitespace-pre-wrap text-[11px] leading-4 text-heading [overflow-wrap:anywhere]">
-                    {note.doctor_note_text}
+                    <ClinicText>{note.doctor_note_text}</ClinicText>
                   </p>
                 </li>
               ))}

@@ -161,7 +161,7 @@ describe('the doctor’s view of a patient’s guidance chat', () => {
     api.fetchChatSessions.mockResolvedValue([])
     renderTranscript()
 
-    expect(await screen.findByText('This patient has not used the guidance chat.')).toBeInTheDocument()
+    expect(await screen.findByText('No guidance chat yet')).toBeInTheDocument()
     expect(api.fetchChatMessages).not.toHaveBeenCalled()
   })
 

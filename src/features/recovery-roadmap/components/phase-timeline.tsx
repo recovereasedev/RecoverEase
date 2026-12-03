@@ -1,6 +1,7 @@
 import { CalendarClock, CalendarDays, Check, CircleDashed, RotateCcw, Target } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
+import { ClinicText } from '@/features/auth/display-text'
 import { Button } from '@/components/ui/button'
 import { StatusBadge } from '@/components/ui/badge'
 import { ProgressBar } from '@/components/ui/progress'
@@ -160,7 +161,7 @@ export function PhaseTimeline({
 
               {item.phase.recovery_phase_description ? (
                 <p className="mt-2 whitespace-pre-wrap leading-relaxed text-body">
-                  {item.phase.recovery_phase_description}
+                  <ClinicText>{item.phase.recovery_phase_description}</ClinicText>
                 </p>
               ) : null}
 
@@ -204,7 +205,7 @@ export function PhaseTimeline({
                               </p>
                               {activity.recovery_activity_description ? (
                                 <p className="mt-0.5 whitespace-pre-wrap text-sm text-muted">
-                                  {activity.recovery_activity_description}
+                                  <ClinicText>{activity.recovery_activity_description}</ClinicText>
                                 </p>
                               ) : null}
                               <p className="mt-0.5 text-sm text-muted" data-numeric>

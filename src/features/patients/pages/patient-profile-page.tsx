@@ -11,7 +11,6 @@ import { Field, Input } from '@/components/ui/field'
 import { PageSection } from '@/components/ui/section-heading'
 import { useAuth, useCurrentUser } from '@/features/auth/auth-context'
 import { useMyDoctor, useUpdatePatient } from '@/features/patients/hooks'
-import { PushSetting } from '@/features/push/components/push-setting'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { calculateAge, formatDate } from '@/lib/format'
 import { fullName } from '@/lib/utils'
@@ -100,14 +99,12 @@ export function PatientProfilePage() {
     <>
       <PageHeader
         title="My profile"
-        description="Your details and how you would like to be reminded."
       />
 
       <div className="grid gap-section lg:grid-cols-3 lg:gap-8">
         <div className="lg:col-span-2">
           <PageSection
             title="Contact details"
-            description="Keep these current so your clinic can reach you."
           >
           <Card>
             <CardBody>
@@ -116,7 +113,6 @@ export function PatientProfilePage() {
               <form onSubmit={onSubmit} className="space-y-5 [&>fieldset]:mt-8">
                 <Field
                   label="Contact number"
-                  description="A mobile number your clinic can reach you on."
                 >
                   <Input
                     type="tel"
@@ -221,20 +217,6 @@ export function PatientProfilePage() {
               </form>
             </CardBody>
           </Card>
-          </PageSection>
-
-          {/* Its own section, outside the form: it belongs to this phone,
-              not to the record, and acts on a tap rather than on Save. */}
-          <PageSection
-            title="Phone notifications"
-            description="Get a reminder on this phone, even when RecoverEase is closed."
-            className="mt-section"
-          >
-            <Card>
-              <CardBody>
-                <PushSetting />
-              </CardBody>
-            </Card>
           </PageSection>
         </div>
 

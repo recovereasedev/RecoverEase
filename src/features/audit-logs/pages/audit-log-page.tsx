@@ -7,7 +7,6 @@ import { PageHeader } from '@/components/layout/page-header'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardBody } from '@/components/ui/card'
 import { Field, Input, Select } from '@/components/ui/field'
-import { Notice } from '@/components/ui/notice'
 import {
   distinctEntities,
   fetchAuditLog,
@@ -85,14 +84,7 @@ export function AuditLogPage() {
     <>
       <PageHeader
         title="Audit log"
-        description="A record of security-sensitive changes across the system."
       />
-
-      <Notice tone="info" className="mb-4">
-        Entries for patient records show which fields changed, never their
-        contents. Administrators do not have access to patient health
-        information, and the audit trail does not provide a way around that.
-      </Notice>
 
       <Card>
         <div className="grid gap-4 border-b border-[var(--color-border)] p-4 sm:grid-cols-3">
@@ -143,7 +135,6 @@ export function AuditLogPage() {
               <EmptyState
                 icon={ScrollText}
                 title="No matching entries"
-                description="Try clearing the filters."
               />
             }
           >

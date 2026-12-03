@@ -83,7 +83,7 @@ export const TIMEZONE_DEFINITION = {
   key: 'clinic.timezone',
   label: 'Clinic time zone',
   description:
-    'Medication times are wall-clock times in this zone. A dose set for 08:00 means 08:00 here. It also decides "today", reminder hours and the dates in notifications.',
+    'Medication times are wall-clock times in this zone.',
   placeholder: 'Asia/Manila',
   multiline: false,
   parse: parseTimezone,
@@ -112,7 +112,7 @@ export const SETTING_DEFINITIONS = [
     key: 'medication.reminder_lead_minutes',
     label: 'Medication reminder lead time (minutes)',
     description:
-      'How long before a dose is due its patient is reminded: 5, 10, 15 or 30 minutes. Ten minutes until it is set. No reminder is sent for a dose already marked taken.',
+      'How long before a dose is due its patient is reminded: 5, 10, 15 or 30 minutes.',
     placeholder: '10',
     multiline: false,
     parse: parseLeadMinutes,

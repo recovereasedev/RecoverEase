@@ -73,6 +73,8 @@ export type TreatmentPlanDocumentInput = {
   clinicName: string | null
   plans: PlanWithGoals[]
   generatedAt: Date
+  /** Formats the stored description for display (`useDisplayText`). */
+  display?: <T extends string | null | undefined>(text: T) => T
 }
 
 const GOAL_COLOUR: Record<TreatmentGoalStatus, Colour> = {
@@ -276,7 +278,10 @@ export async function buildTreatmentPlanPdf(
   const { doc, sheet } = await createSheetDocument('Treatment plan', input.generatedAt)
 
   if (input.plans.length === 0) drawNoPlan(sheet, input)
-  for (const plan of input.plans) drawPlan(sheet, input, plan)
+  const display = input.display ?? (<T,>(text: T) => text)
+  for (const plan of input.plans) {
+    drawPlan(sheet, input, { ...plan, treatment_plan_description: display(plan.treatment_plan_description) })
+  }
 
   drawFooters(sheet, 'treatment plan', input.generatedAt)
 

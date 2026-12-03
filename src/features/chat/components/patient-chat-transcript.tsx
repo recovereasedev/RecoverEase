@@ -71,7 +71,6 @@ export function PatientChatTranscript({
           <EmptyState
             icon={MessagesSquare}
             title="No guidance chat yet"
-            description="This patient has not used the guidance chat."
           />
         </Card>
       }

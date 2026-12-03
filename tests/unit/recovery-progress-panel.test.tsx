@@ -228,7 +228,6 @@ describe('the recovery progress panel', () => {
     expect(await screen.findByText('1 of 2', { exact: false })).toHaveTextContent(
       '1 of 2 goals (50%)',
     )
-    expect(screen.getByText(/As of today, 23 October\./)).toBeInTheDocument()
     expect(screen.getByRole('progressbar', { name: 'Goals achieved' })).toHaveAttribute(
       'aria-valuetext',
       '1 of 2 goals achieved',
@@ -335,17 +334,6 @@ describe('the dose words (the CEO design: the patient never reads "missed")', ()
   /** The paragraph whose text includes `text`, across the spans inside it. */
   const containing = (text: string) =>
     screen.getByText((_, element) => element?.tagName === 'P' && Boolean(element.textContent?.includes(text)))
-
-  it.each([
-    ['patient', false, 'doses taken ÷ (taken + not taken + skipped)'],
-    ['doctor', true, 'doses taken ÷ (taken + missed + skipped)'],
-  ])('explains the medication figure to the %s', async (_who, live, words) => {
-    const user = userEvent.setup()
-    renderPanel({ live })
-
-    await user.click(await screen.findByText('How is this calculated?'))
-    expect(containing(words)).toBeInTheDocument()
-  })
 
   it.each([
     ['patient', false, 'recorded as taken, not taken or skipped yet'],

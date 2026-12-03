@@ -213,11 +213,9 @@ export function ClinicSubscriptionSection() {
     <PageSection
       title="Subscription"
       description={
-        demoAvailable
-          ? 'Your clinic’s RecoverEase plan.'
-          : checkoutEnabled
-            ? 'Your clinic’s RecoverEase plan. Payments are PayMongo test-mode only: no real money is charged.'
-            : 'Your clinic’s RecoverEase plan.'
+        !demoAvailable && checkoutEnabled
+          ? 'Payments are PayMongo test-mode only: no real money is charged.'
+          : undefined
       }
     >
       <div className="space-y-4">
@@ -337,9 +335,6 @@ function CurrentPlan({ billing, usage }: { billing: ClinicBilling; usage: PlanUs
             : ` · paid until ${formatDate(current.periodEnd)}`
           : ''}
       </p>
-      {current.complimentary ? (
-        <p className="mt-1 text-sm text-muted">Given by RecoverEase without payment.</p>
-      ) : null}
       {usage ? (
         <ul className="mt-3 grid gap-1 text-sm text-body sm:grid-cols-3" aria-label="Accounts on this plan">
           <li data-numeric>{usageLabel(usage, 'clinic_admin')}</li>

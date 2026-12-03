@@ -48,7 +48,7 @@ export function AdminProfilePage() {
 
   return (
     <>
-      <PageHeader title="My profile" description="Your administrator account." />
+      <PageHeader title="My profile" />
 
       {/* The patient profile's structure: the form is the one card on the
           page, and the account facts beside it sit under a heading with
@@ -128,11 +128,6 @@ export function AdminProfilePage() {
               <dd className="font-medium text-heading">Administrator</dd>
             </div>
           </dl>
-
-          <p className="mt-5 text-sm text-muted">
-            Administrators manage accounts, announcements and system
-            configuration. This role has no access to patient health records.
-          </p>
         </PageSection>
       </div>
     </>

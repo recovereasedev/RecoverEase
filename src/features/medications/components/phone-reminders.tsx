@@ -94,11 +94,9 @@ export function PhoneReminders({
     <PageSection
       className="print:hidden"
       title="Reminders on your phone"
-      description="Your phone's calendar can remind you of each dose, even with no internet and RecoverEase closed."
     >
       <Card>
-        <CardBody className="grid gap-x-8 gap-y-4 lg:grid-cols-2">
-          <div className="space-y-4">
+        <CardBody className="space-y-4">
           <Field label="Remind me">
             <Select
               value={lead}
@@ -143,14 +141,6 @@ export function PhoneReminders({
             </Button>
             <SavedNotice {...(result ? { at: result.at } : {})}>{result?.message}</SavedNotice>
           </div>
-          </div>
-
-          <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
-            <li>The reminders do not change by themselves. When your prescription changes, delete the old ones and download a new file.</li>
-            <li>A medicine your doctor has turned reminders off for is left out of a new file. A file you downloaded before is a separate copy: if it still has reminders for that medicine, delete them from your calendar yourself.</li>
-            <li>They cover the doses scheduled for the next {DAYS_AHEAD} days.</li>
-            <li>Mark each dose as taken here, in RecoverEase.</li>
-          </ul>
         </CardBody>
       </Card>
     </PageSection>

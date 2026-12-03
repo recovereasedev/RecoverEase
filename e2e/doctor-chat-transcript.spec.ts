@@ -119,6 +119,6 @@ test.describe('a patient’s guidance chat, as their doctor reads it', () => {
     await signInAs('doctor')
     await page.goto(`/doctor/patients/${IDS.alicePat}?tab=chat`)
 
-    await expect(page.getByText('This patient has not used the guidance chat.')).toBeVisible()
+    await expect(page.getByText('No guidance chat yet')).toBeVisible()
   })
 })

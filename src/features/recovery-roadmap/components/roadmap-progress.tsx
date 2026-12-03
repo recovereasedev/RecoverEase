@@ -128,14 +128,6 @@ export function RoadmapProgress({
           </section>
         )
       })}
-
-      <p className="text-xs text-muted">
-        How this is counted: the roadmap’s percentage is the activities the doctor assigned that are marked done,
-        plus the goals placed in a phase that are achieved, out of all of them. Each activity counts once, on the day
-        it was marked done; a goal counts on the day it was last recorded as achieved. Goals achieved before goal
-        history was kept have no recorded day, so they appear in no period. Medicines and mood are measured
-        separately, above.
-      </p>
     </div>
   )
 }

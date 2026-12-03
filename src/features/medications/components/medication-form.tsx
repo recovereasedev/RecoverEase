@@ -256,10 +256,6 @@ export function MedicationForm({
         <p id={doseTimesLabelId} className="text-sm font-medium text-heading">
           Dose times
         </p>
-        <p className="text-sm text-muted">
-          Worked out from the fields above. The patient&apos;s checklist and
-          reminders follow these.
-        </p>
         <div aria-live="polite">
           {doseTimes.ok ? (
             <ul

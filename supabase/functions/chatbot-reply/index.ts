@@ -37,6 +37,7 @@ import {
   topicsForQuestion,
 } from '../_shared/patient-context.ts'
 import { patientRecordStore, type RecordClient } from '../_shared/patient-record-store.ts'
+import { demoRecordsNote } from '../_shared/demo-label.ts'
 import {
   ReplyIdConflictError,
   replyIdFor,
@@ -476,11 +477,16 @@ Deno.serve(async (request) => {
             .map((row) => row.chat_message_content ?? ''),
         )
         let records: PatientContext | null = null
+        // The patient's clinic, from their doctor (never from the request):
+        // RecoverEase Clinic's demo records are read without their label
+        // (_shared/demo-label.ts). Unknown on failure, which keeps the text.
+        let clinicId: string | null = null
         if (topics.size > 0) {
+          clinicId = await promptStore(admin).clinicOfDoctor(patient.docId).catch(() => null)
           const asPatient = callerClient(request) as unknown as RecordClient
           records = await timed('context', () =>
             loadPatientContext({
-              store: patientRecordStore(asPatient, patient.patId, patient.docId, dbDeadline),
+              store: patientRecordStore(asPatient, patient.patId, patient.docId, dbDeadline, clinicId),
               topics,
               patient,
               now: new Date(),
@@ -493,7 +499,9 @@ Deno.serve(async (request) => {
         // the records: all from code, whether or not a hosted prompt is set.
         const instructions = buildSystemInstruction(
           prompt,
-          records ? renderPatientContext(records) : null,
+          records
+            ? [demoRecordsNote(clinicId), renderPatientContext(records)].filter(Boolean).join('\n')
+            : null,
         )
 
         // One deadline for the whole exchange, any retry without the hosted

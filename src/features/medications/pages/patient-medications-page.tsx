@@ -2,6 +2,7 @@ import { addDays, endOfToday, startOfToday, subDays } from 'date-fns'
 import { AlarmClock, Download, Printer } from 'lucide-react'
 import { useState } from 'react'
 
+import { ClinicText, useDisplayText } from '@/features/auth/display-text'
 import { FormError } from '@/components/feedback/form-error'
 import { PrintOutcomeNotice } from '@/components/feedback/print-outcome-notice'
 import { EmptyState, StateView } from '@/components/feedback/state-view'
@@ -74,6 +75,7 @@ import { cn } from '@/lib/utils'
  * the first screen.
  */
 export function PatientMedicationsPage() {
+  const display = useDisplayText()
   useDocumentTitle('Medications')
   const user = useCurrentUser()
   const patient =
@@ -137,6 +139,7 @@ export function PatientMedicationsPage() {
         clinicName,
         schedules,
         generatedAt: new Date(),
+        display,
       })
     }
   }
@@ -198,7 +201,6 @@ export function PatientMedicationsPage() {
       <PageHeader
         className="print:hidden"
         title="Medications"
-        description="What is due, what you have taken, and what your doctor has prescribed."
         actions={
           <>
             <Button
@@ -434,7 +436,7 @@ export function PatientMedicationsPage() {
             description={
               nothingComingUp
                 ? 'Nothing is scheduled in the next three days.'
-                : 'The next three days, so nothing is a surprise.'
+                : undefined
             }
           >
             {nothingComingUp ? null : (
@@ -478,7 +480,6 @@ export function PatientMedicationsPage() {
           {/* --- Prescriptions -------------------------------------------- */}
           <PageSection
             title="Your prescriptions"
-            description="Everything your doctor has prescribed."
           >
             <Card className="overflow-hidden">
               <StateView
@@ -553,7 +554,7 @@ export function PatientMedicationsPage() {
                             />
                             {schedule.prescription?.prescription_notes ? (
                               <p className="rounded-[var(--radius-md)] bg-surface-sunken px-3 py-2 text-sm leading-relaxed text-body">
-                                {schedule.prescription.prescription_notes}
+                                <ClinicText>{schedule.prescription.prescription_notes}</ClinicText>
                               </p>
                             ) : null}
                           </div>

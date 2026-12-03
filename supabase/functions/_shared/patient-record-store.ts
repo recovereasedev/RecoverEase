@@ -1,3 +1,4 @@
+import { withoutDemoLabel } from './demo-label.ts'
 import type {
   AppointmentRecord,
   CareTeamRecord,
@@ -82,7 +83,12 @@ export function patientRecordStore(
   /** The patient row's own doc_id, from the verified conversation. */
   docId: string | null,
   deadline: () => AbortSignal,
+  /** The patient's clinic, read server-side from their doctor; see demo-label.ts. */
+  clinicId: string | null = null,
 ): PatientRecordStore {
+  // Free text the doctor wrote, without RecoverEase Clinic's demo label.
+  const doctorText = (value: unknown): string | null =>
+    withoutDemoLabel(textOrNull(value), clinicId) || null
   const owned = (value: unknown) => {
     if (value !== patId) throw new RecordOwnershipError()
   }
@@ -155,7 +161,7 @@ export function patientRecordStore(
           times: Array.isArray(row.medication_schedule_times)
             ? (row.medication_schedule_times as unknown[]).map(text)
             : [],
-          instructions: textOrNull(row.medication_schedule_instructions),
+          instructions: doctorText(row.medication_schedule_instructions),
           startDate: text(row.medication_schedule_start_date),
           endDate: textOrNull(row.medication_schedule_end_date),
           remindersOn: row.medication_schedule_reminders_is_enabled !== false,
@@ -249,7 +255,7 @@ export function patientRecordStore(
         return {
           planId: text(row.treatment_plan_id),
           title: text(row.treatment_plan_title),
-          description: textOrNull(row.treatment_plan_description),
+          description: doctorText(row.treatment_plan_description),
           status: text(row.treatment_plan_status),
           startDate: text(row.treatment_plan_start_date),
           endDate: textOrNull(row.treatment_plan_end_date),
@@ -267,7 +273,7 @@ export function patientRecordStore(
               .at(-1)
             return {
               goalId: text(goal.treatment_goal_id),
-              description: text(goal.treatment_goal_description),
+              description: withoutDemoLabel(text(goal.treatment_goal_description), clinicId),
               status,
               targetDate: textOrNull(goal.treatment_goal_target_date),
               statusSince: since ?? null,
@@ -306,7 +312,7 @@ export function patientRecordStore(
         return {
           planId: text(row.treatment_plan_id),
           title: text(row.recovery_phase_title),
-          description: textOrNull(row.recovery_phase_description),
+          description: doctorText(row.recovery_phase_description),
           kind: textOrNull(row.recovery_phase_kind),
           order: Number(row.recovery_phase_order) || 0,
           startDate: textOrNull(row.recovery_phase_start_date),

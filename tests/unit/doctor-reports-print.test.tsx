@@ -173,7 +173,6 @@ describe('printing the list of generated reports', () => {
 
     for (const [label, element] of [
       ['page title', screen.getByRole('heading', { level: 1, name: 'Reports' })],
-      ['page description', screen.getByText('Recovery reports you have generated.')],
       ['form heading', screen.getByRole('heading', { name: 'Generate a recovery report' })],
       ['patient picker', screen.getByRole('combobox')],
       ['Generate report', generateButton()],

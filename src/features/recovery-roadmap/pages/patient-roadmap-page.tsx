@@ -12,6 +12,7 @@ import {
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { ClinicText } from '@/features/auth/display-text'
 import { FormError } from '@/components/feedback/form-error'
 import { ErrorState, LoadingState, StateView } from '@/components/feedback/state-view'
 import { RecoveryMilestonesIllustration } from '@/components/illustrations/illustrations'
@@ -146,7 +147,6 @@ export function PatientRoadmapPage() {
     <>
       <PageHeader
         title="Recovery Roadmap"
-        description="Your recovery plan, phase by phase: what you have done, and what comes next."
         actions={
           <Link to="/patient/recovery#progress-charts" className={cn(buttonVariants({ variant: 'outline' }), 'max-sm:w-full')}>
             <ChartLine aria-hidden="true" />
@@ -297,9 +297,6 @@ function PlanView({
           <h2 id="phases-heading" className="text-headline-md text-heading">
             Recovery phases
           </h2>
-          <p className="mt-0.5 text-sm text-muted">
-            Your first steps, then one phase for each of your goals, then your follow-up and assessment.
-          </p>
           <div className="mt-5">
             {roadmapQuery.isPending ? (
               <LoadingState label="Loading the phases…" />
@@ -319,9 +316,6 @@ function PlanView({
               <Card>
                 <CardBody>
                   <p className="font-medium text-heading">No phases yet</p>
-                  <p className="mt-1 text-sm text-muted">
-                    Your roadmap's phases appear here once your plan is ready. Its goals are beside it.
-                  </p>
                 </CardBody>
               </Card>
             )}
@@ -348,7 +342,7 @@ function CurrentPlanCard({ plan, roadmap }: { plan: PlanWithGoals; roadmap: Plan
           <h2 className="mt-1 text-headline-md text-heading">{plan.treatment_plan_title}</h2>
         </div>
         {plan.treatment_plan_description ? (
-          <p className="whitespace-pre-wrap leading-relaxed text-body">{plan.treatment_plan_description}</p>
+          <p className="whitespace-pre-wrap leading-relaxed text-body"><ClinicText>{plan.treatment_plan_description}</ClinicText></p>
         ) : null}
         <p className="flex items-center gap-2 text-sm text-muted" data-numeric>
           <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
@@ -390,8 +384,7 @@ function CurrentPlanCard({ plan, roadmap }: { plan: PlanWithGoals; roadmap: Plan
                 </div>
               </dl>
               <p className="mt-3 text-xs text-muted">
-                Counts the activities your doctor assigned and your goals achieved. Medicines, appointments
-                and check-ins have their own charts. Finishing your roadmap does not by itself end your
+                Finishing your roadmap does not by itself end your
                 treatment; your doctor decides that with you.
               </p>
             </>

@@ -243,7 +243,7 @@ describe('the reminder lead time on the settings page', () => {
 
     expect(lead.control).toHaveValue('')
     expect(lead.control).toHaveAttribute('placeholder', '10')
-    expect(screen.getByText(/5, 10, 15 or 30 minutes\. Ten minutes until it is set\./)).toBeInTheDocument()
+    expect(screen.getByText(/5, 10, 15 or 30 minutes\./)).toBeInTheDocument()
   })
 
   it('shows the stored value', async () => {
@@ -326,7 +326,6 @@ describe('the clinic time zone (migration 31)', () => {
     const zone = await field('Clinic time zone')
 
     expect(zone.control).toHaveValue('Asia/Manila')
-    expect(screen.getByText(/Configuration for your clinic/)).toBeInTheDocument()
   })
 
   it('is saved through the clinic’s own function, in its canonical spelling, and nothing else is saved', async () => {

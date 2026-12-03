@@ -77,7 +77,6 @@ export function SubscriptionFigures({ overview }: { overview: SubscriptionOvervi
       <div className="mt-section grid gap-section lg:mt-section-lg lg:grid-cols-2">
         <PageSection
           title="Subscription overview"
-          description="Each plan, its price, and how many clinics are on it now."
         >
           <Card className="p-4 sm:p-5">
             <BarList

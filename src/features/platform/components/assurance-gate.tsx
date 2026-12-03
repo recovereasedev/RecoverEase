@@ -172,10 +172,6 @@ function LostAuthenticatorHelp() {
       </summary>
       <div className="mt-2 space-y-2 text-sm text-body">
         <p>
-          There is no way to skip this step: it is what keeps the platform,
-          and every clinic on it, safe.
-        </p>
-        <p>
           Contact the RecoverEase platform owner. Once they have confirmed it
           is you, they remove your old authenticator, and the next time you
           sign in you set up a new one here.
@@ -498,8 +494,7 @@ function EnterAuthenticatorCode({
       description={
         <p>
           Open your authenticator app and enter the 6-digit code it shows for
-          RecoverEase. The platform console asks for one every time you sign
-          in.
+          RecoverEase.
         </p>
       }
     >

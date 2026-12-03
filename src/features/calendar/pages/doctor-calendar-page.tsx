@@ -68,7 +68,6 @@ export function DoctorCalendarPage() {
     <>
       <PageHeader
         title="Calendar"
-        description="Your appointments, day by day."
         actions={
           <Link
             to="/doctor/appointments"

@@ -2,6 +2,7 @@ import { format, subDays } from 'date-fns'
 import { ChevronDown, Flame } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
+import { ClinicText } from '@/features/auth/display-text'
 import { LoadingState, StateView } from '@/components/feedback/state-view'
 import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
@@ -73,7 +74,6 @@ export function RecoveryPage() {
     <>
       <PageHeader
         title="My recovery"
-        description="Record how each day goes. Your doctor sees these entries."
         aside={<StreakPill streak={streak} />}
       />
 
@@ -138,9 +138,6 @@ export function RecoveryPage() {
                 empty={
                   <div className="px-4 py-6 sm:px-5">
                     <p className="font-medium text-heading">No entries yet</p>
-                    <p className="mt-1 text-sm text-muted">
-                      Your first entry will appear here once you save it.
-                    </p>
                   </div>
                 }
               >
@@ -232,7 +229,7 @@ function JournalEntry({ log }: { log: RecoveryLog }) {
         <span className="min-w-0 flex-1">
           {heading}
           <span className="mt-0.5 block truncate text-sm text-body group-open:mt-1.5 group-open:overflow-visible group-open:whitespace-pre-wrap group-open:text-base group-open:leading-relaxed">
-            {log.recovery_log_notes}
+            <ClinicText>{log.recovery_log_notes}</ClinicText>
           </span>
         </span>
         <ChevronDown
