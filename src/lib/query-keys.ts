@@ -175,6 +175,8 @@ export function queryKeysFor(userId: string) {
       demoCheckout: () => [...queryKeys.admin.all, 'demo-checkout'] as const,
       /** The clinic's Enterprise conversation with RecoverEase (migration 72). */
       enterpriseThread: () => [...queryKeys.admin.all, 'enterprise-thread'] as const,
+      /** Basic and Premium requests (migration 73). */
+      planRequests: () => [...queryKeys.admin.all, 'plan-requests'] as const,
     },
 
     /**
@@ -206,6 +208,9 @@ export function queryKeysFor(userId: string) {
       /** Enterprise requests (migration 72). */
       enterpriseInbox: () => [...queryKeys.platform.all, 'enterprise-inbox'] as const,
       enterpriseUnread: () => [...queryKeys.platform.all, 'enterprise-unread'] as const,
+      /** Basic and Premium requests (migration 73). */
+      planRequests: () => [...queryKeys.platform.all, 'plan-requests'] as const,
+      planRequestsUnread: () => [...queryKeys.platform.all, 'plan-requests-unread'] as const,
       enterpriseThread: (inquiryId: string) =>
         [...queryKeys.platform.all, 'enterprise-thread', inquiryId] as const,
       announcements: () =>

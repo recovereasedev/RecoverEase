@@ -360,7 +360,7 @@ describe('the Clinic Admin’s plan', () => {
       availability.enabled = false
     })
 
-    it('offers no Subscribe or Renew button and says why; the plans, prices and Free stay', async () => {
+    it('offers no Subscribe, Renew or Request button over a running paid plan; the plans, prices and Free stay', async () => {
       billing.fetchClinicBilling.mockResolvedValue({
         ...onFree,
         current: { ...onFree.current, planCode: 'basic', periodEnd: '2026-12-27T00:00:00Z' },
@@ -372,7 +372,10 @@ describe('the Clinic Admin’s plan', () => {
       expect(within(plans).getByText('₱2,499.00 / month')).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /Subscribe to/ })).toBeNull()
       expect(screen.queryByRole('button', { name: /Renew/ })).toBeNull()
-      expect(within(plans).getAllByText('Online payment is not available yet. Contact RecoverEase to change plans.')).toHaveLength(2)
+      // Migration 73: the misleading sentence is gone. A paid Basic is still
+      // running, so no request is offered either (approval could not replace it).
+      expect(screen.queryByText(/Online payment is not available yet/)).toBeNull()
+      expect(screen.queryByRole('button', { name: /^Request / })).toBeNull()
       expect(screen.getByRole('button', { name: 'Switch to Free' })).toBeEnabled()
       expect(screen.queryByText(/PayMongo test-mode only/)).toBeNull()
       expect(billing.startCheckout).not.toHaveBeenCalled()

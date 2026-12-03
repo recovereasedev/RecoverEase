@@ -22,6 +22,10 @@ import {
 } from '@/features/billing/api'
 import { isDemoPaymentSimulatorEnabled, isOnlineCheckoutEnabled } from '@/features/billing/availability'
 import { EnterpriseContact } from '@/features/billing/components/enterprise-contact'
+import { PlanLimitsList } from '@/features/billing/components/plan-limits-list'
+import { PlanRequestDialog } from '@/features/billing/components/plan-request-dialog'
+import { PlanRequestStatus } from '@/features/billing/components/plan-request-status'
+import { fetchMyPlanRequests, requestPlan, withdrawPlanRequest } from '@/features/billing/plan-requests-api'
 import { useMyPlanUsage, usageLabel, type PlanUsage } from '@/features/billing/plan-limits'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { formatCentavos, formatPlanPrice } from '@/lib/money'
@@ -128,6 +132,25 @@ export function ClinicSubscriptionSection() {
     },
   })
 
+  // Basic and Premium requests for the Super Admin (migration 73).
+  const planRequests = useQuery({
+    queryKey: queryKeys.admin.planRequests(),
+    queryFn: fetchMyPlanRequests,
+  })
+  const [requesting, setRequesting] = useState<Plan | null>(null)
+  const refreshRequests = () => queryClient.invalidateQueries({ queryKey: queryKeys.admin.planRequests() })
+  const sendRequest = useMutation({
+    mutationFn: ({ plan, message }: { plan: 'basic' | 'premium'; message: string }) => requestPlan(plan, message),
+    onSuccess: () => {
+      setRequesting(null)
+      void refreshRequests()
+    },
+  })
+  const withdraw = useMutation({
+    mutationFn: (requestId: string) => withdrawPlanRequest(requestId),
+    onSuccess: () => void refreshRequests(),
+  })
+
   const toFree = useMutation({
     mutationFn: chooseFreePlan,
     onSuccess: () => {
@@ -168,6 +191,24 @@ export function ClinicSubscriptionSection() {
   if (billing.isPending) return <LoadingState label="Loading your plan…" />
   if (billing.isError) return <ErrorState error={billing.error} onRetry={() => void billing.refetch()} />
 
+  const current = billing.data.current
+  const latestRequest = planRequests.data?.[0]
+  // A paid Basic or Premium still running: approval could never replace it,
+  // so the database refuses a request (migration 73) and none is offered.
+  const paidRunning =
+    (current?.planCode === 'basic' || current?.planCode === 'premium') &&
+    !current.complimentary &&
+    current.periodEnd !== null &&
+    new Date(current.periodEnd).getTime() > Date.now()
+  const requestState: RequestState = paidRunning
+    ? 'hidden'
+    : planRequests.data?.some((r) => r.status === 'pending')
+      ? 'pending'
+      : planRequests.isPending
+        ? 'hidden'
+        : 'available'
+  const currentPlanName = billing.data.plans.find((p) => p.code === current?.planCode)?.name ?? 'Free'
+
   return (
     <PageSection
       title="Subscription"
@@ -200,6 +241,13 @@ export function ClinicSubscriptionSection() {
 
         <CurrentPlan billing={billing.data} usage={planUsage} />
 
+        <PlanRequestStatus
+          request={latestRequest}
+          isWithdrawing={withdraw.isPending}
+          withdrawError={withdraw.error?.message ?? null}
+          onWithdraw={(id) => withdraw.mutate(id)}
+        />
+
         <ul className="grid gap-3 sm:grid-cols-2" aria-label="Plans">
           {billing.data.plans.map((plan) => (
             <li key={plan.code}>
@@ -215,6 +263,11 @@ export function ClinicSubscriptionSection() {
                   !billing.data.current.complimentary
                 }
                 usage={planUsage}
+                requestState={requestState}
+                onRequest={() => {
+                  sendRequest.reset()
+                  setRequesting(plan)
+                }}
                 onSubscribe={(code) => checkout.mutate(code)}
                 onChooseFree={() => (confirmingFree ? toFree.mutate() : setConfirmingFree(true))}
                 onCancelFree={() => setConfirmingFree(false)}
@@ -224,6 +277,20 @@ export function ClinicSubscriptionSection() {
         </ul>
 
         <RecentPayments billing={billing.data} />
+
+        {requesting && (requesting.code === 'basic' || requesting.code === 'premium') ? (
+          <PlanRequestDialog
+            plan={requesting}
+            currentPlanName={currentPlanName}
+            isRenewal={current?.planCode === requesting.code}
+            isSubmitting={sendRequest.isPending}
+            error={sendRequest.error?.message ?? null}
+            onSubmit={(message) =>
+              sendRequest.mutate({ plan: requesting.code as 'basic' | 'premium', message })
+            }
+            onClose={() => setRequesting(null)}
+          />
+        ) : null}
       </div>
     </PageSection>
   )
@@ -291,6 +358,9 @@ function CurrentPlan({ billing, usage }: { billing: ClinicBilling; usage: PlanUs
   )
 }
 
+/** Whether Basic and Premium offer a request (migration 73). */
+type RequestState = 'available' | 'pending' | 'hidden'
+
 function PlanCard(props: {
   plan: Plan
   isCurrent: boolean
@@ -300,6 +370,8 @@ function PlanCard(props: {
   confirmingFree: boolean
   currentIsPaid: boolean
   usage: PlanUsage | null
+  requestState: RequestState
+  onRequest: () => void
   onSubscribe: (code: 'basic' | 'premium') => void
   onChooseFree: () => void
   onCancelFree: () => void
@@ -314,26 +386,41 @@ function PlanCard(props: {
       <p className="mt-1 text-sm text-body" data-numeric>{formatPlanPrice(plan)}</p>
       <PlanLimitsList plan={plan} />
       <div className="mt-auto pt-4">
-        {(plan.code === 'basic' || plan.code === 'premium') && props.demoAvailable ? (
-          <Link
-            to={`/admin/settings/checkout?plan=${plan.code}`}
-            className={buttonVariants({ size: 'sm', variant: isCurrent ? 'outline' : 'primary' })}
-          >
-            {isCurrent ? 'Renew for one more month' : `Subscribe to ${plan.name}`}
-          </Link>
-        ) : null}
-        {(plan.code === 'basic' || plan.code === 'premium') && !props.demoAvailable && !props.checkoutEnabled ? (
-          <p className="text-sm text-muted">Online payment is not available yet. Contact RecoverEase to change plans.</p>
-        ) : null}
-        {(plan.code === 'basic' || plan.code === 'premium') && !props.demoAvailable && props.checkoutEnabled ? (
-          <Button
-            size="sm"
-            variant={isCurrent ? 'outline' : 'primary'}
-            disabled={isBusy}
-            onClick={() => props.onSubscribe(plan.code as 'basic' | 'premium')}
-          >
-            {isCurrent ? 'Renew for one more month' : `Subscribe to ${plan.name}`}
-          </Button>
+        {plan.code === 'basic' || plan.code === 'premium' ? (
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {props.demoAvailable ? (
+                <Link
+                  to={`/admin/settings/checkout?plan=${plan.code}`}
+                  className={buttonVariants({ size: 'sm', variant: isCurrent ? 'outline' : 'primary' })}
+                >
+                  {isCurrent ? 'Renew for one more month' : `Subscribe to ${plan.name}`}
+                </Link>
+              ) : props.checkoutEnabled ? (
+                <Button
+                  size="sm"
+                  variant={isCurrent ? 'outline' : 'primary'}
+                  disabled={isBusy}
+                  onClick={() => props.onSubscribe(plan.code as 'basic' | 'premium')}
+                >
+                  {isCurrent ? 'Renew for one more month' : `Subscribe to ${plan.name}`}
+                </Button>
+              ) : null}
+              {props.requestState === 'available' ? (
+                <Button
+                  size="sm"
+                  // Beside Subscribe it is the quieter action; alone it is the card's action.
+                  variant={props.demoAvailable || props.checkoutEnabled || isCurrent ? 'outline' : 'primary'}
+                  onClick={props.onRequest}
+                >
+                  {isCurrent ? 'Request another month' : `Request ${plan.name}`}
+                </Button>
+              ) : null}
+            </div>
+            {props.requestState === 'pending' ? (
+              <p className="text-sm text-muted">A plan request is waiting for review.</p>
+            ) : null}
+          </div>
         ) : null}
         {plan.code === 'free' && !isCurrent ? (
           props.confirmingFree ? (
@@ -360,33 +447,6 @@ function PlanCard(props: {
         {plan.code === 'enterprise' ? <EnterpriseContact isCurrent={isCurrent} /> : null}
       </div>
     </Card>
-  )
-}
-
-/** "1 clinic · 1 Clinic Admin · 1 active doctor · 10 active patients". */
-function PlanLimitsList({ plan }: { plan: Plan }) {
-  // Limits come from migration 71; without them there is nothing to list.
-  if (!plan.limits) return null
-  const { clinicAdmins, activeDoctors, activePatients } = plan.limits
-  const item = (value: number | null, one: string, many: string) =>
-    typeof value !== 'number' ? null : `${value.toLocaleString()} ${value === 1 ? one : many}`
-  const items =
-    plan.code === 'enterprise'
-      ? ['Clinics, Clinic Admins, doctors and patients set in your agreement']
-      : [
-          '1 clinic',
-          item(clinicAdmins, 'Clinic Admin', 'Clinic Admins'),
-          item(activeDoctors, 'active doctor', 'active doctors'),
-          item(activePatients, 'active patient', 'active patients'),
-        ].filter((entry): entry is string => entry !== null)
-  return (
-    <ul className="mt-2 space-y-0.5 text-sm text-muted" aria-label={`${plan.name} limits`}>
-      {items.map((entry) => (
-        <li key={entry} data-numeric>
-          {entry}
-        </li>
-      ))}
-    </ul>
   )
 }
 

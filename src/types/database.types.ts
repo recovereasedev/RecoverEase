@@ -1885,6 +1885,38 @@ export type Database = {
         Args: { p_inquiry_id: string; p_status: string }
         Returns: Json
       }
+      clinic_admin_request_plan: {
+        Args: { p_plan_code: string; p_message?: string | null }
+        Returns: Json
+      }
+      clinic_admin_withdraw_plan_request: {
+        Args: { p_request_id: string }
+        Returns: Json
+      }
+      clinic_admin_plan_requests: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      super_admin_plan_requests: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      super_admin_plan_request_unread_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      super_admin_mark_plan_requests_seen: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      super_admin_approve_plan_request: {
+        Args: { p_request_id: string; p_response?: string | null; p_replace_active?: boolean }
+        Returns: Json
+      }
+      super_admin_decline_plan_request: {
+        Args: { p_request_id: string; p_response?: string | null }
+        Returns: Json
+      }
       super_admin_demo_payment_activity: {
         Args: {
           p_clinic_id?: string | null

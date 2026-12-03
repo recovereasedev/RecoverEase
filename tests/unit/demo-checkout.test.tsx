@@ -247,7 +247,10 @@ describe('the Subscription page with the simulator', () => {
   it('shows nothing of the simulator to a clinic the database does not allow', async () => {
     billing.fetchDemoCheckoutAvailable.mockResolvedValue(false)
     renderAt('/admin/settings', null)
-    expect((await screen.findAllByText(/Online payment is not available yet/)).length).toBe(2)
+    // No checkout here: Basic and Premium offer a request for the Super Admin instead (migration 73).
+    expect(await screen.findByRole('button', { name: 'Request Basic' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Request Premium' })).toBeInTheDocument()
+    expect(screen.queryByText(/Online payment is not available yet/)).toBeNull()
     expect(screen.queryByRole('link', { name: /^Subscribe to/ })).toBeNull()
   })
 
