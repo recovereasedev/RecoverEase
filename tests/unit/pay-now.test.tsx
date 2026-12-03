@@ -110,11 +110,14 @@ describe('payNowRoute', () => {
   it.each([
     ['Free', { planCode: 'free', periodEnd: null }],
     ['Enterprise', { planCode: 'enterprise', periodEnd: null }],
-    ['a complimentary month', { complimentary: true }],
     ['a plan with no end date', { periodEnd: null }],
     ['an ended subscription', { status: 'expired' }],
   ])('offers nothing for %s', (_, over) => {
     expect(payNowRoute(current(over) as never, on)).toBeNull()
+  })
+  it('offers a complimentary Basic or Premium month too, so the clinic can pay ahead', () => {
+    expect(payNowRoute(current({ complimentary: true }) as never, on)).toBe('paymongo')
+    expect(payNowRoute(current({ planCode: 'premium', complimentary: true }) as never, on)).toBe('paymongo')
   })
   it('offers nothing with no current plan', () => {
     expect(payNowRoute(null, on)).toBeNull()
@@ -159,6 +162,20 @@ describe('the Pay Now button', () => {
     expect(screen.getByRole('dialog')).toHaveTextContent(/added after your current period ends/i)
   })
 
+  it('is offered during a complimentary month and says the free days are kept', async () => {
+    billing.fetchClinicBilling.mockResolvedValue(billingWith({ planCode: 'premium', complimentary: true }))
+    billing.startCheckout.mockReturnValue(new Promise(() => {}))
+    renderAt()
+    await userEvent.click(await screen.findByRole('button', { name: 'Pay now' }))
+    const dialog = screen.getByRole('dialog', { name: /pay for the next month of premium/i })
+    expect(dialog).toHaveTextContent(/added after your complimentary month ends/i)
+    expect(dialog).toHaveTextContent(/Complimentary until/)
+    expect(screen.queryByRole('button', { name: /Renew for one more month/ })).toBeNull()
+    await userEvent.click(within(dialog).getByRole('radio', { name: /QR \/ E-Wallet/ }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Continue to payment' }))
+    expect(billing.startCheckout).toHaveBeenCalledWith('premium', 'qr_wallet')
+  })
+
   it('shows the server’s refusal, such as a payment already in progress', async () => {
     billing.fetchClinicBilling.mockResolvedValue(billingWith())
     billing.startCheckout.mockRejectedValue(new Error('A payment is already in progress.'))
@@ -191,7 +208,6 @@ describe('the Pay Now button', () => {
   it.each([
     ['Free', { planCode: 'free', periodEnd: null }],
     ['Enterprise', { planCode: 'enterprise', periodEnd: null }],
-    ['a complimentary month', { complimentary: true }],
   ])('is not offered on %s', async (_, over) => {
     billing.fetchClinicBilling.mockResolvedValue(billingWith(over))
     renderAt()

@@ -241,6 +241,28 @@ test.describe('Pay Now', () => {
     expect(box!.x + box!.width).toBeLessThanOrEqual(375)
   })
 
+  test('is offered during a complimentary month, paying after it ends', async ({ page, signInAs }) => {
+    await signInAs('admin', {
+      ...billingTables(),
+      clinic_subscription: [{ ...RUNNING_BASIC, plan_code: 'premium', subscription_complimentary: true }],
+    })
+    const sent = await stubCheckout(page, () => ({
+      checkoutUrl: 'https://checkout.paymongo.com/cs_test_client#stub',
+      paymentId: PAYMENT_ID,
+    }))
+    await page.route('https://checkout.paymongo.com/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>PayMongo test checkout</h1>' }),
+    )
+    await page.goto('/admin/settings')
+    await page.getByRole('button', { name: 'Pay now' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Pay for the next month of Premium' })
+    await expect(dialog).toContainText('added after your complimentary month ends')
+    await dialog.getByText('QR / E-Wallet').click()
+    await dialog.getByRole('button', { name: 'Continue to payment' }).click()
+    await expect(page.getByRole('heading', { name: 'PayMongo test checkout' })).toBeVisible()
+    expect(sent).toEqual([{ action: 'create', plan: 'premium', method: 'qr_wallet' }])
+  })
+
   test('is not offered on Free', async ({ page, signInAs }) => {
     await signInAs('admin', billingTables())
     await page.goto('/admin/settings')

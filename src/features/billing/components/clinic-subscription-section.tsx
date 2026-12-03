@@ -307,6 +307,7 @@ export function ClinicSubscriptionSection() {
           <PayNowDialog
             plan={currentPlan}
             periodEnd={current.periodEnd}
+            complimentary={current.complimentary}
             isStarting={checkout.isPending || checkout.isSuccess}
             error={checkout.error?.message ?? null}
             onContinue={continuePayNow}

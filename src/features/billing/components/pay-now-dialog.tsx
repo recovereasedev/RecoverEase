@@ -23,6 +23,7 @@ const METHODS: { value: DemoMethod; label: string; hint: string; icon: LucideIco
 export function PayNowDialog({
   plan,
   periodEnd,
+  complimentary,
   isStarting,
   error,
   onContinue,
@@ -30,6 +31,8 @@ export function PayNowDialog({
 }: {
   plan: Plan
   periodEnd: string
+  /** The current month is complimentary: the paid month comes after it. */
+  complimentary: boolean
   isStarting: boolean
   error: string | null
   onContinue: (method: DemoMethod) => void
@@ -59,11 +62,13 @@ export function PayNowDialog({
           <dd className="font-medium text-heading" data-numeric>
             {plan.priceCentavos === null ? '—' : formatCentavos(plan.priceCentavos)}
           </dd>
-          <dt className="text-muted">Current period ends</dt>
+          <dt className="text-muted">{complimentary ? 'Complimentary until' : 'Current period ends'}</dt>
           <dd className="font-medium text-heading">{formatDate(periodEnd)}</dd>
         </dl>
         <p className="text-sm text-body">
-          One month is added after your current period ends, so no paid time is lost.
+          {complimentary
+            ? 'One paid month is added after your complimentary month ends, so none of it is lost. From then on the plan is paid, not complimentary.'
+            : 'One month is added after your current period ends, so no paid time is lost.'}
         </p>
         <fieldset>
           <legend className="text-sm font-medium text-heading">Payment method</legend>
