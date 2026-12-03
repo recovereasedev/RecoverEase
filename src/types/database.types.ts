@@ -618,6 +618,7 @@ export type Database = {
           notification_purpose: string | null
           notification_medication_log_id: string | null
           notification_appointment_id: string | null
+          notification_announcement_id: string | null
         }
         Insert: {
           notification_id?: string
@@ -631,6 +632,7 @@ export type Database = {
           notification_purpose?: string | null
           notification_medication_log_id?: string | null
           notification_appointment_id?: string | null
+          notification_announcement_id?: string | null
         }
         Update: {
           notification_id?: string
@@ -644,6 +646,7 @@ export type Database = {
           notification_purpose?: string | null
           notification_medication_log_id?: string | null
           notification_appointment_id?: string | null
+          notification_announcement_id?: string | null
         }
         Relationships: [
           {

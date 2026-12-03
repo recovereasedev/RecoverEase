@@ -195,7 +195,9 @@ export function PatientDashboard() {
       <div className="grid gap-section lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8">
         <div className="min-w-0 space-y-section lg:space-y-6">
           {/* --- Next up: the one thing to do now ----------------------- */}
-          {dosesQuery.isPending || dosesQuery.error ? (
+          {/* Once discharged, doses are history (migration 75): the medication
+              page shows them; Home offers nothing to mark. */}
+          {ended ? null : dosesQuery.isPending || dosesQuery.error ? (
             <Card>
               <StateView
                 isPending={dosesQuery.isPending}
@@ -233,7 +235,7 @@ export function PatientDashboard() {
           )}
 
           {/* --- Later today ------------------------------------------- */}
-          {laterDoses.length > 0 ? (
+          {!ended && laterDoses.length > 0 ? (
             <Card>
               <CardHeader
                 title="Later today"

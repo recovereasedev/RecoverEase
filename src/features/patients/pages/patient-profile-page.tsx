@@ -10,6 +10,8 @@ import { Card, CardBody } from '@/components/ui/card'
 import { Field, Input } from '@/components/ui/field'
 import { PageSection } from '@/components/ui/section-heading'
 import { useAuth, useCurrentUser } from '@/features/auth/auth-context'
+import { isDischarged } from '@/features/patient-care/api'
+import { usePatientCare } from '@/features/patient-care/hooks'
 import { useMyDoctor, useUpdatePatient } from '@/features/patients/hooks'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { calculateAge, formatDate } from '@/lib/format'
@@ -37,6 +39,9 @@ export function PatientProfilePage() {
 
   const doctorQuery = useMyDoctor(patient?.doc_id)
   const updatePatient = useUpdatePatient(patient?.pat_id ?? '')
+  // Once discharged, the contact details are read-only (migration 75); the
+  // reminder preference stays the patient's own.
+  const careEnded = isDischarged(usePatientCare(patient?.pat_id ?? '').data)
 
   const [contactNo, setContactNo] = useState(patient?.pat_contact_no ?? '')
   const [address, setAddress] = useState(patient?.pat_address ?? '')
@@ -77,13 +82,14 @@ export function PatientProfilePage() {
     event.preventDefault()
     setSavedMessage(null)
 
+    const reminders = {
+      pat_reminder_preferred_time: reminderTime ? `${reminderTime}:00` : null,
+      pat_reminder_is_enabled: remindersEnabled,
+    }
     updatePatient.mutate(
-      {
-        pat_contact_no: contactNo.trim() || null,
-        pat_address: address.trim() || null,
-        pat_reminder_preferred_time: reminderTime ? `${reminderTime}:00` : null,
-        pat_reminder_is_enabled: remindersEnabled,
-      },
+      careEnded
+        ? reminders
+        : { pat_contact_no: contactNo.trim() || null, pat_address: address.trim() || null, ...reminders },
       {
         onSuccess: () => {
           setSavedMessage('Your details have been saved.')
@@ -118,6 +124,7 @@ export function PatientProfilePage() {
                     type="tel"
                     autoComplete="tel"
                     value={contactNo}
+                    disabled={careEnded}
                     onChange={(event) => setContactNo(event.target.value)}
                     placeholder="0917 000 0000"
                   />
@@ -127,6 +134,7 @@ export function PatientProfilePage() {
                   <Input
                     autoComplete="street-address"
                     value={address}
+                    disabled={careEnded}
                     onChange={(event) => setAddress(event.target.value)}
                   />
                 </Field>

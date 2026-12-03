@@ -48,6 +48,8 @@ import {
   type ReplyFailure,
   SLOW_REPLY_MS,
 } from '@/features/chat/reply-failure'
+import { isDischarged } from '@/features/patient-care/api'
+import { usePatientCare } from '@/features/patient-care/hooks'
 import { useDocumentTitle } from '@/hooks/use-document-title'
 import { formatDateRelative, formatDateTime, formatTime } from '@/lib/format'
 import { refocusAfterKeyboardSubmit } from '@/lib/form-focus'
@@ -141,6 +143,10 @@ function failureMessage(failure: Failure, retriesLeft: number): string {
 /** Said where the message box would be while the assistant is switched off. */
 const ASSISTANT_OFF_MESSAGE =
   'The guidance assistant is turned off, so new messages can’t be sent here. Your conversations are still here. For anything about your recovery, contact your care team.'
+
+/** Said there instead once the patient's care has ended (migration 75). */
+const CARE_ENDED_MESSAGE =
+  'Your care has ended, so new messages can’t be sent here. Your conversations are still here to read.'
 
 /**
  * Modules 8.1 "Chat with AI for Post-Treatment Guidance" and 8.4 "View Chat
@@ -478,7 +484,10 @@ export function PatientChatPage() {
     queryFn: fetchGuidanceAssistantAvailable,
     staleTime: 60_000,
   })
-  const assistantOff = assistantQuery.data === false || shownFailure === 'disabled'
+  // A discharged patient's chat is read-only (migration 75): no message box,
+  // exactly as while the assistant is switched off.
+  const careEnded = isDischarged(usePatientCare(patientId).data)
+  const assistantOff = careEnded || assistantQuery.data === false || shownFailure === 'disabled'
   // A refusal as switched off, before the page knew: ask again, so the rest
   // of the page - the message box, the openers - follows. Through the
   // query's own refetch, which keeps its identity across renders; the
@@ -972,7 +981,7 @@ export function PatientChatPage() {
               // No message box to type into and be refused: what can be done
               // instead, and that nothing already written is lost.
               <Notice tone="info" live="polite">
-                <p>{ASSISTANT_OFF_MESSAGE}</p>
+                <p>{careEnded ? CARE_ENDED_MESSAGE : ASSISTANT_OFF_MESSAGE}</p>
               </Notice>
             ) : (
               <>
