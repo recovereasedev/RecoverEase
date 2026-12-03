@@ -398,6 +398,13 @@ describe('the overview figures', () => {
           appointment_id: 'a-3',
           appointment_status: 'cancelled',
         },
+        // Ahead, but a request nobody has accepted (migration 78): not upcoming.
+        {
+          ...recordFor().appointments[0],
+          appointment_id: 'a-4',
+          appointment_request_status: 'pending',
+          appointment_request_recipient: 'doctor',
+        },
       ],
     })
 
@@ -416,4 +423,15 @@ it('renders nothing that names the patient outside the document', () => {
   renderReport('clinical')
   expect(document.title).not.toContain('Alice')
   expect(screen.getAllByText('Alice Santos')).toHaveLength(1)
+})
+
+it('lists a request nobody has accepted by its request state, never as Scheduled', () => {
+  const pending = {
+    ...recordFor().appointments[0]!,
+    appointment_request_status: 'pending' as const,
+    appointment_request_recipient: 'doctor' as const,
+  }
+  const { sheet } = renderReport('clinical', recordFor({ appointments: [pending] }))
+  expect(within(sheet).getByText('Awaiting your reply')).toBeInTheDocument()
+  expect(within(sheet).queryByText('Scheduled')).toBeNull()
 })

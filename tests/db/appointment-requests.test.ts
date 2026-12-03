@@ -301,6 +301,68 @@ describe('reminders', () => {
   })
 })
 
+/*
+ * No expiry policy exists (a business decision not yet made). This pins what
+ * happens today when a request's time passes with no answer, so a policy
+ * added later changes it knowingly.
+ */
+describe('a request still pending when its time has passed', () => {
+  const pastRequest = async () => {
+    const [row] = await database.asService<{ appointment_id: string }>(
+      `insert into public.appointment (pat_id, doc_id, appointment_date)
+       values ($1, $2, now() - interval '2 hours') returning appointment_id`,
+      [fx.alicePatId, fx.doctorAId],
+    )
+    await database.asService(
+      `update public.appointment
+          set appointment_request_status = 'pending', appointment_requested_by = $2,
+              appointment_request_recipient = 'doctor'
+        where appointment_id = $1`,
+      [row!.appointment_id, fx.aliceUserId],
+    )
+    return row!.appointment_id
+  }
+
+  it('can no longer be answered, attended or closed out, and stays pending', async () => {
+    const id = await pastRequest()
+    await expect(asDoctorA(RESPOND, [id, 'confirmed'])).rejects.toThrow(/time has passed/)
+    for (const status of ['completed', 'no_show', 'confirmed']) {
+      await expect(
+        asDoctorA(`update public.appointment set appointment_status = $2 where appointment_id = $1`, [id, status]),
+      ).rejects.toThrow(/not been confirmed/)
+    }
+    expect((await read(id)).appointment_request_status).toBe('pending')
+    expect((await read(id)).appointment_status).toBe('scheduled')
+  })
+
+  it('can still be cancelled by either side', async () => {
+    const id = await pastRequest()
+    await asDoctorA(`update public.appointment set appointment_status = 'cancelled' where appointment_id = $1`, [id])
+    expect((await read(id)).appointment_status).toBe('cancelled')
+    expect((await read(id)).appointment_request_status).toBe('pending')
+  })
+})
+
+describe('the Clinic Admin’s upcoming-appointment count', () => {
+  it('counts agreed appointments only, never a request nobody has accepted', async () => {
+    const upcoming = async () =>
+      (
+        await database.asUser<{ n: number }>(
+          fx.adminUserId,
+          `select (public.admin_dashboard_stats() -> 'appointments' ->> 'upcoming')::int as n`,
+        )
+      )[0]!.n
+    const before = await upcoming()
+    const pending = await book('alice')
+    expect(await upcoming()).toBe(before)
+    await asDoctorA(RESPOND, [pending, 'confirmed'])
+    expect(await upcoming()).toBe(before + 1)
+    const declined = await book('doctor')
+    await asAlice(RESPOND, [declined, 'declined'])
+    expect(await upcoming()).toBe(before + 1)
+  })
+})
+
 describe('appointments from before migration 78', () => {
   it('are confirmed requests with no requester, and keep their status', async () => {
     const a = await read(fx.aliceAppointmentId)

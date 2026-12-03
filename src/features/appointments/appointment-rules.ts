@@ -8,7 +8,7 @@ import type { Appointment, AppointmentStatus } from './api'
 export type AppointmentRequestView = 'awaiting_you' | 'awaiting_doctor' | 'awaiting_patient' | 'declined'
 
 type RequestFields = Partial<
-  Pick<Appointment, 'appointment_request_status' | 'appointment_request_recipient'>
+  Pick<Appointment, 'appointment_request_status' | 'appointment_request_recipient' | 'appointment_status'>
 >
 
 export function appointmentRequestView(
@@ -17,6 +17,8 @@ export function appointmentRequestView(
 ): AppointmentRequestView | null {
   if (appointment.appointment_request_status === 'declined') return 'declined'
   if (appointment.appointment_request_status !== 'pending') return null
+  // Cancelled before anyone answered: withdrawn, so it reads Cancelled.
+  if (appointment.appointment_status === 'cancelled') return null
   if (appointment.appointment_request_recipient === viewer) return 'awaiting_you'
   return viewer === 'patient' ? 'awaiting_doctor' : 'awaiting_patient'
 }

@@ -1,4 +1,5 @@
 import type { AppointmentWithPatient } from '@/features/appointments/api'
+import { isAgreedAppointment } from '@/features/appointments/appointment-rules'
 import { zonedDayAndTime } from '@/features/calendar/calendar-model'
 import type { DoseWithSchedule } from '@/features/medications/api'
 import type { TreatmentGoal } from '@/features/treatment-plans/api'
@@ -263,6 +264,8 @@ export function upcomingTasks(input: {
 
   for (const appointment of input.appointments) {
     if (appointment.appointment_status !== 'scheduled' && appointment.appointment_status !== 'confirmed') continue
+    // A request nobody has accepted is not yet an appointment (migration 78).
+    if (!isAgreedAppointment(appointment)) continue
     if (new Date(appointment.appointment_date).getTime() < input.now) continue
     const at = zonedDayAndTime(appointment.appointment_date, input.zone)
     if (!at || !inWindow(at.day)) continue

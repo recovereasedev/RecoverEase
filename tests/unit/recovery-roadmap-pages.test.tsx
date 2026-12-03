@@ -292,6 +292,18 @@ describe('the patient’s Recovery Roadmap', () => {
     expect(within(chosen).queryByText(/7 November/)).not.toBeInTheDocument()
   })
 
+  it('shows a chosen follow-up that is still a request as the request, never as Scheduled', async () => {
+    api.plans.mockResolvedValue([{ ...PLAN, treatment_plan_follow_up_appointment_id: 'appt-dec' }])
+    api.appointments.mockResolvedValue([
+      APPOINTMENT,
+      { ...LATER_APPOINTMENT, appointment_request_status: 'pending', appointment_request_recipient: 'patient' },
+    ])
+    renderWith(<PatientRoadmapPage />)
+    const chosen = await screen.findByRole('region', { name: 'Phase 5 — Follow-up and Assessment' })
+    expect(await within(chosen).findByText('Awaiting your reply')).toBeInTheDocument()
+    expect(within(chosen).queryByText('Scheduled')).not.toBeInTheDocument()
+  })
+
   it('never says no follow-up appointment was chosen while the chosen one cannot be read', async () => {
     api.plans.mockResolvedValue([{ ...PLAN, treatment_plan_follow_up_appointment_id: 'appt-dec' }])
     api.appointments.mockRejectedValue(new Error('Network down'))
@@ -493,6 +505,20 @@ describe('the doctor’s roadmap', () => {
     fireEvent.change(select, { target: { value: 'appt-dec' } })
     fireEvent.click(save)
     await waitFor(() => expect(api.setFollowUp).toHaveBeenCalledWith('plan-1', 'appt-dec'))
+  })
+
+  it('labels a request the patient has not answered as such in the follow-up choice', async () => {
+    api.appointments.mockResolvedValue([
+      APPOINTMENT,
+      { ...LATER_APPOINTMENT, appointment_request_status: 'pending', appointment_request_recipient: 'patient' },
+    ])
+    editor()
+    const select = await screen.findByLabelText('Follow-up appointment')
+    await waitFor(() =>
+      expect(within(select).getAllByRole('option').map((option) => option.textContent)).toContain(
+        '30 December, 09:30 · Awaiting patient',
+      ),
+    )
   })
 
   it('shows the chosen follow-up appointment, and can clear it', async () => {

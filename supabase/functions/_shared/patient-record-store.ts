@@ -174,7 +174,8 @@ export function patientRecordStore(
       // agreed appointment, and the reply must not call it one.
       const appointmentRecordStatus = (row: Row): string => {
         if (row.appointment_request_status === 'declined') return 'request_declined'
-        if (row.appointment_request_status === 'pending') {
+        // Cancelled before anyone answered: withdrawn, so plainly cancelled.
+        if (row.appointment_request_status === 'pending' && row.appointment_status !== 'cancelled') {
           return row.appointment_request_recipient === 'patient' ? 'request_awaiting_you' : 'request_awaiting_doctor'
         }
         return text(row.appointment_status)

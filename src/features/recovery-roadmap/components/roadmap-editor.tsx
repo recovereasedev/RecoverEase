@@ -10,13 +10,14 @@ import { Button } from '@/components/ui/button'
 import { Field, Input, Select, Textarea } from '@/components/ui/field'
 import { ProgressBar } from '@/components/ui/progress'
 import { fetchAppointments, type AppointmentWithPatient } from '@/features/appointments/api'
+import { appointmentRequestView } from '@/features/appointments/appointment-rules'
 import type { PlanWithGoals } from '@/features/treatment-plans/api'
 import { useQueryKeys } from '@/features/auth/use-query-keys'
 import { deviceTimeZone, todayIn, zonedDayAndTime } from '@/features/calendar/calendar-model'
 import { fetchOwnClinicTimeZone } from '@/features/patients/api'
 import { useNow } from '@/hooks/use-now'
 import { formatDate } from '@/lib/format'
-import { appointmentStatus } from '@/lib/status'
+import { appointmentRequestStatus, appointmentStatus } from '@/lib/status'
 import { cn } from '@/lib/utils'
 
 import type { RecoveryActivity } from '../api'
@@ -373,7 +374,9 @@ function FollowUpPicker({
   const label = (appointment: AppointmentWithPatient) => {
     const at = zonedDayAndTime(appointment.appointment_date, zone)
     const when = at ? `${formatDate(at.day)}, ${at.time}` : formatDate(appointment.appointment_date)
-    return `${when} · ${appointmentStatus[appointment.appointment_status].label}`
+    const request = appointmentRequestView(appointment, 'doctor')
+    const status = request ? appointmentRequestStatus[request] : appointmentStatus[appointment.appointment_status]
+    return `${when} · ${status.label}`
   }
   return (
     <form

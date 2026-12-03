@@ -410,3 +410,65 @@ begin
   return dispatched;
 end;
 $function$;
+
+-- ---------------------------------------------------------------------------
+-- The Clinic Admin's upcoming-appointment count (module 10.1, and the system
+-- report snapshot built from it) counts agreed appointments only: a request
+-- nobody has accepted is not yet an appointment. Migration 30's body with the
+-- one added condition; its grants are kept by create or replace.
+-- ---------------------------------------------------------------------------
+
+create or replace function public.admin_dashboard_stats()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  result      jsonb;
+  this_clinic uuid := (select app_private.admin_clinic_id());
+begin
+  if this_clinic is null then
+    raise exception 'Administrator privileges are required'
+      using errcode = 'insufficient_privilege';
+  end if;
+
+  select jsonb_build_object(
+    'patients', jsonb_build_object(
+      'total',  (select count(*) from public.patient p
+                   join public.doctor d on d.doc_id = p.doc_id
+                  where d.clinic_id = this_clinic),
+      'active', (select count(*) from public.patient p
+                   join public.doctor d on d.doc_id = p.doc_id
+                  where d.clinic_id = this_clinic
+                    and p.pat_status = 'active')
+    ),
+    'doctors', jsonb_build_object(
+      'total',  (select count(*) from public.doctor d
+                  where d.clinic_id = this_clinic),
+      'active', (select count(*) from public.doctor d
+                  where d.clinic_id = this_clinic and d.doc_is_active)
+    ),
+    'accounts', (
+      select jsonb_object_agg(user_role, role_count)
+        from (select ua.user_role, count(*) as role_count
+                from public.user_account ua
+               where app_private.clinic_of_user(ua.user_id) = this_clinic
+               group by ua.user_role) counts
+    ),
+    'appointments', jsonb_build_object(
+      'upcoming', (select count(*) from public.appointment ap
+                     join public.patient p on p.pat_id = ap.pat_id
+                     join public.doctor d on d.doc_id = p.doc_id
+                    where d.clinic_id = this_clinic
+                      and ap.appointment_date >= now()
+                      and ap.appointment_status in ('scheduled', 'confirmed')
+                      and ap.appointment_request_status = 'confirmed')
+    ),
+    'generated_at', now()
+  ) into result;
+
+  return result;
+end;
+$$;

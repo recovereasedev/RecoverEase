@@ -144,6 +144,7 @@ describe('the patient record store', () => {
         row('asked', { appointment_request_status: 'pending', appointment_request_recipient: 'doctor' }),
         row('offered', { appointment_request_status: 'pending', appointment_request_recipient: 'patient' }),
         row('declined', { appointment_request_status: 'declined', appointment_status: 'cancelled' }),
+        row('withdrawn', { appointment_request_status: 'pending', appointment_request_recipient: 'doctor', appointment_status: 'cancelled' }),
       ],
     })
     const { upcoming } = await patientRecordStore(client, PAT, DOC, deadline).appointments('2026-11-26T02:00:00Z')
@@ -152,6 +153,7 @@ describe('the patient record store', () => {
       ['asked', 'request_awaiting_doctor'],
       ['offered', 'request_awaiting_you'],
       ['declined', 'request_declined'],
+      ['withdrawn', 'cancelled'],
     ])
   })
 

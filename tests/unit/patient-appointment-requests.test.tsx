@@ -107,6 +107,13 @@ describe('appointmentRequestView', () => {
       appointmentRequestView(appointment('a', 1, { appointment_request_status: 'declined' }) as never, 'patient'),
     ).toBe('declined')
   })
+  it('says nothing about a request that was cancelled before anyone answered: it reads Cancelled', () => {
+    for (const asked of [ASKED_BY_ME, ASKED_OF_ME]) {
+      const withdrawn = appointment('a', 1, { ...asked, appointment_status: 'cancelled' }) as never
+      expect(appointmentRequestView(withdrawn, 'patient')).toBeNull()
+      expect(appointmentRequestView(withdrawn, 'doctor')).toBeNull()
+    }
+  })
   it('says nothing about a confirmed request or an appointment from before requests', () => {
     expect(appointmentRequestView(appointment('a', 1) as never, 'patient')).toBeNull()
     expect(appointmentRequestView({ appointment_status: 'scheduled' } as never, 'doctor')).toBeNull()
@@ -174,6 +181,36 @@ describe('the patient’s appointments page', () => {
     expect(await screen.findByText('Scheduled')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Confirm' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Request new time' })).toBeInTheDocument()
+  })
+
+  it('the Next appointment instruction matches whose turn it is', async () => {
+    const ATTEND = 'Confirm that you will attend, or ask for a different time.'
+    api.fetchAppointments.mockResolvedValue([appointment('a-7', 3, ASKED_BY_ME)])
+    const mine = renderAt(<PatientAppointmentsPage />)
+    expect(await screen.findByText('Your doctor has not confirmed this request yet. You can still cancel it.')).toBeInTheDocument()
+    expect(screen.queryByText(ATTEND)).toBeNull()
+    mine.unmount()
+
+    api.fetchAppointments.mockResolvedValue([appointment('a-8', 3, ASKED_OF_ME)])
+    const theirs = renderAt(<PatientAppointmentsPage />)
+    expect(await screen.findByText('Your doctor booked this time. Confirm or decline it.')).toBeInTheDocument()
+    expect(screen.queryByText(ATTEND)).toBeNull()
+    theirs.unmount()
+
+    api.fetchAppointments.mockResolvedValue([appointment('a-9', 3)])
+    renderAt(<PatientAppointmentsPage />)
+    expect(await screen.findByText(ATTEND)).toBeInTheDocument()
+  })
+
+  it('a request cancelled before anyone answered reads Cancelled, upcoming and past', async () => {
+    api.fetchAppointments.mockResolvedValue([
+      appointment('a-10', 3, { ...ASKED_BY_ME, appointment_status: 'cancelled' }),
+      appointment('a-11', -3, { ...ASKED_BY_ME, appointment_status: 'cancelled' }),
+    ])
+    renderAt(<PatientAppointmentsPage />)
+    expect(await screen.findAllByText('Cancelled')).toHaveLength(2)
+    expect(screen.queryByText('Awaiting doctor')).toBeNull()
+    expect(screen.queryByText('Not answered')).toBeNull()
   })
 
   it('a notification’s link marks the appointment it is about', async () => {

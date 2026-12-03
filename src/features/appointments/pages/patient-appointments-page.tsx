@@ -57,6 +57,21 @@ function minimumBookingValue(): string {
  * own clinician, and a database trigger refuses anything else, so offering a
  * choice would only produce rejected bookings.
  */
+/**
+ * What the Next appointment card asks of the patient. A request nobody has
+ * accepted is not yet an appointment to attend (migration 78).
+ */
+function nextAppointmentInstruction(appointment: Appointment): string {
+  switch (appointmentRequestView(appointment, 'patient')) {
+    case 'awaiting_doctor':
+      return 'Your doctor has not confirmed this request yet. You can still cancel it.'
+    case 'awaiting_you':
+      return 'Your doctor booked this time. Confirm or decline it.'
+    default:
+      return 'Confirm that you will attend, or ask for a different time.'
+  }
+}
+
 export function PatientAppointmentsPage() {
   const queryKeys = useQueryKeys()
   useDocumentTitle('Appointments')
@@ -434,7 +449,7 @@ export function PatientAppointmentsPage() {
                   {next ? (
                     <PageSection
                       title="Next appointment"
-                      description="Confirm that you will attend, or ask for a different time."
+                      description={nextAppointmentInstruction(next)}
                     >
                       <Card
                         variant="elevated"
