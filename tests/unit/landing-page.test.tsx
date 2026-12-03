@@ -128,6 +128,14 @@ describe('the landing page', () => {
     // The emergency guidance names the Philippine hotline.
     expect(within(container).getAllByText(/911/).length).toBeGreaterThanOrEqual(1)
   })
+
+  it('names a late dose in the patient’s words, "Running late", never "Overdue"', () => {
+    const { container } = renderLanding()
+    const text = container.textContent ?? ''
+
+    expect(text).not.toMatch(/overdue/i)
+    expect(text.match(/shows as Running late/g)).toHaveLength(2)
+  })
 })
 
 describe('the landing page’s motion', () => {
