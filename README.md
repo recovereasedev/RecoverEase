@@ -1,278 +1,251 @@
+<div align="center">
+
+<img src="public/icons/icon-192.png" alt="RecoverEase logo" width="88" />
+
 # RecoverEase
 
-A recovery management platform that connects patients with their care team
-through treatment plans, medication tracking, appointment management and daily
-recovery monitoring.
+**A multi-clinic recovery management platform that connects patients with their care team.**
 
-RecoverEase is **clinician-provisioned**. Administrators create doctor
-accounts, doctors create patient accounts, and there is no public sign-up.
+Treatment plans · medication tracking · appointments · daily recovery monitoring · an AI guidance assistant
 
----
+[**Live demo →**](https://recoverease-web.vercel.app)
 
-## Contents
+![React](https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript_strict-3178C6?logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite_8-646CFF?logo=vite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_v4-06B6D4?logo=tailwindcss&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?logo=supabase&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL_RLS-4169E1?logo=postgresql&logoColor=white)
+![Playwright](https://img.shields.io/badge/Playwright-2EAD33?logo=playwright&logoColor=white)
+![Vercel](https://img.shields.io/badge/Vercel-000000?logo=vercel&logoColor=white)
 
-- [What it does](#what-it-does)
-- [Roles](#roles)
-- [Stack](#stack)
-- [Getting started](#getting-started)
-- [Environment variables](#environment-variables)
-- [Supabase setup](#supabase-setup)
-- [Scripts](#scripts)
-- [Testing](#testing)
-- [Security](#security)
-- [Deployment](#deployment)
-- [Git workflow](#git-workflow)
-- [Documentation](#documentation)
+</div>
 
 ---
 
-## What it does
+## Overview
 
-Fourteen modules, taken from the program specification (University of Cebu,
-College of Computer Studies, Table 31):
+Recovery happens mostly at home, between appointments, where the care team
+can't see it. RecoverEase gives patients one place to follow their treatment
+plan, take their medication on time and record how they're doing each day.
+Their doctor sees that progress as it happens.
 
-| # | Module | Patient | Doctor | Admin |
-| --- | --- | :---: | :---: | :---: |
-| 1 | Authentication & user access | ● | ● | ● |
-| 2 | Registration & account management | ● | ● | ● |
-| 3 | Treatment plan | ● | ● | |
-| 4 | Medication | ● | ● | |
-| 5 | Recovery monitoring | ● | ● | |
-| 6 | Appointment management | ● | ● | |
-| 7 | Notification & communication | ● | ● | |
-| 8 | AI chatbot support | ● | ● | ● |
-| 9 | Reports & analytics | | ● | ● |
-| 10 | Admin dashboard | | | ● |
-| 11 | Doctor account management | | | ● |
-| 12 | System announcements | | | ● |
-| 13 | Audit logs | | | ● |
-| 14 | System settings | | | ● |
+It started as a capstone project at the University of Cebu, College of
+Computer Studies, built against a 14-module specification. It grew into a
+multi-tenant SaaS product with clinic subscriptions, a platform console and
+an AI assistant that knows the patient's records. It runs in production.
 
-## Roles
+<table>
+  <tr>
+    <td align="center" width="34%">
+      <img src="public/landing/hero-patient.webp" alt="Patient dashboard on a phone showing today's doses, an overdue dose and the recovery entry" width="260" /><br />
+      <sub><b>Patient:</b> today's doses, overdue reminders and the daily recovery entry</sub>
+    </td>
+    <td align="center" width="66%">
+      <img src="public/landing/feature-chat.webp" alt="Guidance chat: a patient asks how to remember an afternoon dose and the assistant answers" /><br />
+      <sub><b>AI guidance chat:</b> general recovery guidance with a clear safety notice</sub>
+      <br /><br />
+      <img src="public/landing/record-doctor.webp" alt="Doctor's view of a patient's recovery log with daily ratings" /><br />
+      <sub><b>Doctor:</b> the patient's recovery log, rated day by day</sub>
+    </td>
+  </tr>
+</table>
 
-**Patient** — records daily recovery progress and mood, follows their
-treatment plan and goals, tracks medication and marks doses taken, books and
-confirms appointments, requests reschedules, asks the guidance chatbot
-questions, and manages their reminder preferences.
+## Highlights
 
-**Doctor** — sees the patients assigned to them, creates treatment plans and
-goals, issues prescriptions and medication schedules, reviews recovery history
-and adherence, writes clinical notes, decides reschedule requests, and
-generates recovery reports.
+- **The database enforces security.** Every read and write passes through
+  PostgreSQL Row Level Security. Route guards only decide what is *rendered*.
+  RLS decides what is *readable*, so a user who gets past a redirect still
+  gets zero rows.
+- **Four roles, strict boundaries.** Patients see only their own records,
+  doctors only their assigned patients, and Clinic Admins manage their clinic
+  but **cannot read patient records**. A platform-level Super Admin sits
+  behind an authenticator-app (TOTP) gate.
+- **An AI assistant that knows the patient's records.** It answers from the
+  patient's own medications, appointments and plan. Its replies are
+  structured output, checked with Zod before anything is stored or shown.
+  Critical concerns are escalated to the care team, and the provider key
+  never reaches the browser.
+- **Built as SaaS.** Clinics are tenants with subscription plans and plan
+  limits. Billing goes through PayMongo, with a sandbox checkout and a signed
+  webhook.
+- **Installable PWA.** It has an offline page and Web Push reminders for
+  medication and appointments.
+- **Heavily tested.** About 3,000 automated tests, including 1,100+ database
+  tests that run every migration in a real PostgreSQL and attack the RLS
+  policies as each role.
 
-**Administrator** — manages doctor accounts, posts announcements, reviews the
-audit log, configures system settings, and sees system-wide counts.
-**Administrators cannot read patient records** — this is enforced by the
-database, not by the interface. See [`docs/security.md`](./docs/security.md).
+## Features
 
-## Stack
+| Area | Patient | Doctor | Clinic Admin | Super Admin |
+| --- | :---: | :---: | :---: | :---: |
+| Sign-in, account setup, consent gate | ● | ● | ● | ● |
+| Treatment plans, goals and a recovery roadmap | ● | ● | | |
+| Prescriptions, medication schedules, dose tracking | ● | ● | | |
+| Daily recovery log and progress charts | ● | ● | | |
+| Appointments, requests and reschedules | ● | ● | | |
+| Notifications and Web Push reminders | ● | ● | | |
+| AI recovery guidance assistant | ● | ● | ● | |
+| Clinical notes, discharge and reopening a case | | ● | | |
+| Reports and analytics (PDF / spreadsheet export) | | ● | ● | |
+| Doctor accounts, announcements, audit log, settings | | | ● | |
+| Clinic subscription and billing | | | ● | ● |
+| Platform overview, clinics, Clinic Admins | | | | ● |
+
+## Architecture
+
+```
+Browser — React SPA (Vercel, installable PWA)
+  │
+  ├── supabase-js ──► PostgREST ──► PostgreSQL
+  │                                   └── Row Level Security decides
+  │                                       every read and write
+  │
+  └── Edge Functions (Deno) — only for what the browser must not do
+        • create-account, reset-account-password   service-role operations
+        • chatbot-reply                            AI provider call + escalation
+        • paymongo-checkout, paymongo-webhook      billing
+        • send-push                                Web Push delivery
+```
+
+There is no separate application server. The browser talks to PostgREST
+directly and the database decides what each user can see. Work that needs a
+privileged credential runs in Edge Functions, next to the data and the
+policies it depends on. That keeps one backend, one secret store and one
+place to check permissions. I chose this over Next.js server routes, which
+would have meant two backends. The reasoning is in
+[`docs/architecture.md`](./docs/architecture.md#why-not-nextjs).
+
+### Tech stack
 
 | Layer | Choice |
 | --- | --- |
 | UI | React 19, TypeScript (strict), Vite 8 |
 | Styling | Tailwind CSS v4 with CSS-first design tokens |
 | Server state | TanStack Query |
-| Forms | React Hook Form + Zod |
-| Backend | Supabase — PostgreSQL, Auth, Edge Functions |
+| Forms and validation | React Hook Form + Zod |
+| Backend | Supabase: PostgreSQL, Auth, Edge Functions (Deno) |
 | Authorization | PostgreSQL Row Level Security |
-| Testing | Vitest, React Testing Library, PGlite |
-| Hosting | Vercel |
-
-## Getting started
-
-```bash
-npm install
-cp .env.example .env.local     # then fill in your Supabase values
-npm run dev
-```
-
-The app expects a Supabase project with the migrations applied — see
-[Supabase setup](#supabase-setup). The **test suite needs no configuration**
-and runs immediately: `npm test`.
-
-## Environment variables
-
-Copy [`.env.example`](./.env.example) to `.env.local`.
-
-| Variable | Where | Notes |
-| --- | --- | --- |
-| `VITE_SUPABASE_URL` | Browser | Project URL |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Browser | Publishable (anon) key. Public by design — RLS is what protects the data. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Edge Function secrets | **Never** `VITE_`-prefixed, never in client code, never committed. Bypasses RLS entirely. |
-| `OPENAI_API_KEY` | Edge Function secrets | OpenAI, for the recovery guidance assistant. Without it (or without `OPENAI_MODEL`) the assistant returns 503 and the UI says so; everything else works. |
-| `OPENAI_MODEL` | Edge Function secrets | The OpenAI model every assistant request names. |
-| `OPENAI_HOSTED_PROMPT_ENABLED`, `OPENAI_PROMPT_ID`, `OPENAI_PROMPT_VERSION` | Edge Function secrets | Optional hosted prompt, **off** unless enabled is `true` and a reviewed version is pinned. Every instruction is assembled in code; the assistant works without these. |
-| `PAYMONGO_SECRET_KEY` | Edge Function secrets | PayMongo **test** secret key (`sk_test_`; live keys are refused) for `paymongo-checkout`. Unset means online checkout says it is not set up. [docs/paymongo-sandbox.md](docs/paymongo-sandbox.md) |
-| `PAYMONGO_WEBHOOK_SECRET` | Edge Function secrets | The test webhook's `whsk_` secret; `paymongo-webhook` refuses any request it did not sign. |
-| `ALLOWED_ORIGINS` | Edge Function secrets | CORS allowlist for the functions. |
-
-Anything prefixed `VITE_` is compiled into the browser bundle.
-`src/lib/env.ts` declares only the two publishable values, so a service key
-cannot be read from client code even by accident.
-
-`.gitignore` blocks all `.env*` files with an explicit exception for
-`.env.example`.
-
-## Supabase setup
-
-```bash
-supabase link --project-ref <ref>
-supabase db push                       # apply migrations
-supabase db advisors                   # expect no security findings
-
-supabase functions deploy create-account
-supabase functions deploy chatbot-reply
-supabase secrets set ALLOWED_ORIGINS="https://your-app.vercel.app"
-```
-
-The first administrator is provisioned out of band — no module grants anyone
-the ability to create one. Full steps, including seeding system settings and
-wiring the scheduled jobs, are in
-[`docs/deployment.md`](./docs/deployment.md).
-
-### Migrations
-
-Migrations in [`supabase/migrations/`](./supabase/migrations) are applied in
-filename order and are the single source of truth for the schema. Never edit a
-schema by hand in the dashboard.
-
-After changing a migration, regenerate the types:
-
-```bash
-npm run db:types
-```
-
-This applies the committed migrations to an in-process PostgreSQL and
-introspects the result, so the generated types cannot drift from the schema.
-
-## Scripts
-
-| Script | Purpose |
-| --- | --- |
-| `npm run dev` | Dev server |
-| `npm run build` | Type-check and produce a production build |
-| `npm run typecheck` | Type-check without emitting |
-| `npm run lint` | oxlint |
-| `npm test` | Unit and database tests (149) |
-| `npm run test:unit` | Component and unit tests |
-| `npm run test:db` | Schema and RLS tests, against real PostgreSQL |
-| `npm run test:e2e` | Browser journeys against a production build (42) |
-| `npm run test:coverage` | Coverage report |
-| `npm run db:types` | Regenerate database types from migrations |
-| `npm run verify` | lint + typecheck + test + build |
-
-## Testing
-
-191 tests in three suites:
-
-- **89 database tests** run every migration into a real PostgreSQL (PGlite,
-  in-process, no Docker) and then issue queries as different principals to
-  verify the Row Level Security policies actually hold — cross-tenant
-  isolation, doctor scoping, administrator boundaries, privilege escalation,
-  workflow integrity and the medication reminder scheduler's idempotency.
-- **71 component and unit tests** cover the logic that can be silently wrong:
-  streak calculation across timezones, adherence maths, loading/empty/error
-  ordering, error translation, date-formatting resilience, accessibility
-  wiring and route guards.
-- **42 browser tests** (Playwright) drive a production build in Chrome and on
-  a phone viewport: sign-in, role routing, the consent gate, the patient,
-  doctor and administrator journeys, and responsive layout. They found two
-  real defects — see [`docs/testing.md`](./docs/testing.md).
-
-See [`docs/testing.md`](./docs/testing.md), including an honest list of what
-is **not** covered.
+| AI | OpenAI Responses API, structured output |
+| Payments | PayMongo (sandbox) |
+| Documents | `pdf-lib` and `fflate`, generated in the browser |
+| Testing | Vitest, React Testing Library, PGlite, Playwright, axe-core |
+| Hosting | Vercel (frontend), Supabase (backend) |
 
 ## Security
 
-Authorization lives in the database. The React route guards decide what is
-*rendered*; Row Level Security decides what is *readable*. A patient who
-bypasses a redirect still gets zero rows.
+- Roles are read from a database table, never from user-editable JWT metadata.
+- RLS helper functions live in a private, unexposed schema with `EXECUTE`
+  revoked from `PUBLIC`.
+- Deactivating a doctor revokes their data access at the database level.
+- Doctors can't edit a patient's adherence records, patients can't read
+  clinical notes, and Clinic Admins can't read patient records.
+- The audit log is append-only for every role. For patient tables it records
+  *which* columns changed, never their values, so the admins who read it
+  learn nothing about patients.
+- Service-role and provider keys exist only as Edge Function secrets. The
+  client's environment module declares only the publishable values, so client
+  code can't read a secret even by mistake.
+- `vercel.json` ships a strict Content-Security-Policy and the standard
+  security headers.
 
-Highlights:
-
-- Roles are read from a table, never from user-writable JWT metadata.
-- RLS helpers live in a private, unexposed schema with `EXECUTE` revoked from
-  `PUBLIC`.
-- Deactivating a doctor revokes their data access at the database.
-- Doctors cannot edit medication adherence; patients cannot read clinical
-  notes; administrators cannot read patient records.
-- The audit log is append-only for every role, and records only *which*
-  columns changed on patient tables — never their values, because
-  administrators can read it and must not learn patient data from it.
-
-Full model, including known limitations, in
+The full model, including its known limits, is in
 [`docs/security.md`](./docs/security.md).
 
-## Deployment
+## Testing
 
-Vercel for the frontend, Supabase for everything else.
-[`vercel.json`](./vercel.json) configures SPA routing, a Content-Security-
-Policy, immutable asset caching and the usual security headers.
-
-**Live at <https://recoverease-web.vercel.app>**, backed by Supabase project
-`kwsezszstdagzllbyjuk`. Smoke-tested end to end across all three roles.
-`recovereasedev.vercel.app` redirects to it and `recoverease-zeta.vercel.app`
-serves the same deployment; both are on the Edge Function CORS allow-list, so
-older links keep working.
-
-The recovery guidance assistant runs on the **OpenAI Responses API** (from PR
-#93; production has run an earlier OpenAI version since 2026-11-12, and Google
-Gemini before that). Every reply
-is structured output, validated with Zod before anything is stored or rendered.
-The browser never calls the provider. If OpenAI is unavailable the patient's
-message is still saved and the UI says so rather than inventing an answer. See
-`docs/chatbot-patient-records.md`.
-
-One item is outstanding, and it is external rather than code:
-
-- Leaked-password protection requires a Supabase Pro plan and cannot be
-  enabled on the current one. See [`docs/security.md`](./docs/security.md).
-
-The three demonstration accounts are usable again; the password is held by the
-project owner and is not recorded in this repository. See
-[`docs/deployment.md`](./docs/deployment.md) for how to change it.
-
-## Git workflow
-
-Repository: **`recovereasedev/RecoverEase`**
-
-Commits are authored by the individual developer, not the organisation
-account. Configure this **per repository**, never globally:
+| Suite | What it proves |
+| --- | --- |
+| **Database** (Vitest + PGlite) | Every migration runs into a real in-process PostgreSQL, no Docker needed. Queries then run as each role to prove tenant isolation, doctor scoping, admin boundaries, blocked privilege escalation, workflow integrity and scheduler idempotency. |
+| **Unit and component** (Vitest + RTL) | The logic that can be silently wrong: streaks across time zones, adherence maths, dose identity, loading/empty/error states, route guards and accessibility wiring. |
+| **End to end** (Playwright + axe) | Journeys for every role on a production build, on desktop and on a phone viewport, with automated accessibility checks. |
 
 ```bash
-git config --local user.name "Kean Caballero"
-git config --local user.email "keancaballero147@gmail.com"
+npm test            # unit + database tests, no configuration needed
+npm run test:e2e    # browser journeys
+npm run verify      # lint + typecheck + test + build
 ```
 
-Verify before pushing:
+What the tests do *not* cover is listed in [`docs/testing.md`](./docs/testing.md).
+
+## Getting started
+
+**Prerequisites:** Node.js 20.19+ (or 22.12+), plus a Supabase project and the
+[Supabase CLI](https://supabase.com/docs/guides/cli) to run the full app.
 
 ```bash
-git config --local user.name
-git config --local user.email
-git remote -v
-git log -5 --format="%h | %an | %ae | %s"
+git clone https://github.com/recovereasedev/RecoverEase.git
+cd RecoverEase
+npm install
+cp .env.example .env.local   # add your Supabase URL and publishable key
+npm run dev
 ```
 
-Conventions:
+Set up the backend:
 
-- Small, logical commits — one concern each.
-- Conventional prefixes: `feat:`, `fix:`, `chore:`, `test:`, `docs:`, `perf:`.
-- The message body explains **why**, not what the diff already shows.
-- No force pushes, no rewriting shared history.
-- Scan for secrets before pushing.
+```bash
+supabase link --project-ref <your-project-ref>
+supabase db push                         # apply the migrations
+supabase functions deploy create-account
+supabase functions deploy chatbot-reply
+supabase secrets set ALLOWED_ORIGINS="http://localhost:5173"
+```
+
+Each variable is explained in [`.env.example`](./.env.example). Only
+`VITE_`-prefixed publishable values go to the browser. Without the AI keys,
+the assistant reports that it is unavailable and everything else still works.
+Full deployment steps, including scheduled jobs and secrets, are in
+[`docs/deployment.md`](./docs/deployment.md).
+
+### Scripts
+
+| Script | Purpose |
+| --- | --- |
+| `npm run dev` | Start the dev server |
+| `npm run build` | Type-check and build for production |
+| `npm run lint` | Lint with oxlint |
+| `npm run typecheck` | Type-check without emitting |
+| `npm test` | Unit and database tests |
+| `npm run test:e2e` | Playwright browser tests |
+| `npm run db:types` | Regenerate database types from the migrations |
+| `npm run verify` | Lint, typecheck, test and build |
+
+## Project structure
+
+```
+src/
+  app/          providers, router, route guards, lazy-loaded pages
+  components/   UI primitives, layout shell, feedback states
+  features/     one folder per feature (api, hooks, components, pages)
+  lib/          Supabase client, query keys, formatting, documents, PWA
+  types/        database types generated from the migrations
+supabase/
+  migrations/   versioned SQL, the single source of truth for the schema
+  rollbacks/    down migrations
+  functions/    Edge Functions and shared code
+tests/          unit/ and db/ suites
+e2e/            Playwright journeys
+docs/           architecture, database, security, testing, deployment
+```
 
 ## Documentation
 
 | Document | Covers |
 | --- | --- |
-| [`architecture.md`](./docs/architecture.md) | System shape, stack decisions, directory layout, data flow |
-| [`database.md`](./docs/database.md) | Schema, every deviation from the ERD, assumptions, indexes |
-| [`authentication.md`](./docs/authentication.md) | Provisioning, session states, consent gate, password rules |
-| [`security.md`](./docs/security.md) | RLS model, access matrix, column guards, PHI handling, limitations |
-| [`testing.md`](./docs/testing.md) | Test strategy, the RLS harness, what is not covered |
-| [`deployment.md`](./docs/deployment.md) | Setup, secrets, scheduled jobs, bundle budget, checklist |
-| [`ui-design.md`](./docs/ui-design.md) | Design tokens, contrast ratios, accessibility, responsive rules |
+| [Architecture](./docs/architecture.md) | System design, stack decisions, data flow |
+| [Database](./docs/database.md) | Schema, assumptions, indexes |
+| [Authentication](./docs/authentication.md) | Provisioning, sessions, consent gate |
+| [Security](./docs/security.md) | RLS model, access matrix, PHI handling, limitations |
+| [Testing](./docs/testing.md) | Strategy, the RLS test harness, coverage gaps |
+| [Deployment](./docs/deployment.md) | Setup, secrets, scheduled jobs, checklist |
+| [UI design](./docs/ui-design.md) | Design tokens, contrast, accessibility, responsiveness |
 
-## Licence
+## Author
 
-Unlicensed. All rights reserved.
+**Kean Caballero** built this as a capstone project at the University of
+Cebu, College of Computer Studies.
+
+## License
+
+All rights reserved. The source is public for portfolio and review purposes.
+It may not be reused without permission.
